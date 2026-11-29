@@ -1,6 +1,6 @@
 /* POST /api/app/refresh  — keeps a signed-in terminal signed in, with no password.
      { refresh_token, device_id, app_version }
-   -> { licenceToken, refreshToken, licence, policy, notices, serverTime }
+   -> { licenceToken, refreshToken, licence, account, policy, notices, serverTime }
 
    The terminal calls this at launch and about once an hour. Every call re-checks the account
    (ban, subscription, version, maintenance, this PC) and replaces the refresh token, so:
@@ -75,8 +75,11 @@ export default async function handler(req, res) {
     });
 
     const { token, licence } = await issueLicence({ access, userId, deviceId, appVersion, pol });
+    // The account card too, so a terminal that is already signed in shows a changed client ID or name.
+    const u = await one(`SELECT client_id, full_name FROM users WHERE id = $1`, [userId]);
     return send(res, 200, {
       licenceToken: token, refreshToken: refresh.token, licence,
+      ...(u ? { account: { userId: String(userId), clientId: String(u.client_id), name: u.full_name } } : {}),
       policy: publicPolicy(pol), notices: await notices('terminal', licence.plan), serverTime: Date.now(),
     });
   } catch (e) {

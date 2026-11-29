@@ -94,6 +94,10 @@ async function main() {
   r = await call('/api/signup', { name: 'App Test', email, phone, password, agree: true });
   ok(r.status === 201, `sign-up through /api/signup (${r.status} ${r.json?.error || ''})`);
   const uid = r.json.userId;
+  const cid = r.json.clientId;
+  ok(/^EIMC[1-9]\d{7}$/.test(cid), `sign-up gives an EIMC + 8 digit client ID (${cid})`);
+  r = await call('/api/login', { id: cid.toLowerCase(), password });
+  ok(r.status === 200, `website sign-in with the client ID in lower case (${r.status} ${r.json?.error || ''})`);
 
   // sign-in failures
   r = await call('/api/app/login', { id: email, password: 'wrong-pass1', device_id: devA, app_version: VER });
@@ -104,8 +108,8 @@ async function main() {
   ok(r.status === 400 && r.json.code === 'BAD_REQUEST', 'missing app version = BAD_REQUEST');
 
   // sign in on PC A
-  r = await call('/api/app/login', { id: email, password, device_id: devA, device_label: 'PC-A', os: 'Windows 11', app_version: VER });
-  ok(r.status === 200, `sign in on PC A (${r.status} ${r.json?.error || ''})`);
+  r = await call('/api/app/login', { id: `${cid.slice(0, 8)} ${cid.slice(8)}`, password, device_id: devA, device_label: 'PC-A', os: 'Windows 11', app_version: VER });
+  ok(r.status === 200, `sign in on PC A with the client ID, spaced (${r.status} ${r.json?.error || ''})`);
   let rtA = r.json.refreshToken;
   let v = verify(r.json.licenceToken, devA);
   ok(v.good, 'licence signature verifies with the public key');
@@ -126,6 +130,7 @@ async function main() {
   // refresh rotates; an immediate reuse is a race, a late reuse is theft
   r = await call('/api/app/refresh', { refresh_token: rtA, device_id: devA, app_version: VER });
   ok(r.status === 200 && r.json.refreshToken !== rtA && verify(r.json.licenceToken, devA).good, 'refresh rotates and re-issues');
+  ok(r.json.account?.clientId === cid && r.json.account?.userId === uid, 'refresh returns the account (client ID)');
   const rtA2 = r.json.refreshToken;
   r = await call('/api/app/refresh', { refresh_token: rtA, device_id: devA, app_version: VER });
   ok(r.status === 409 && r.json.code === 'STALE_REFRESH', 'just-rotated token reused = STALE_REFRESH');

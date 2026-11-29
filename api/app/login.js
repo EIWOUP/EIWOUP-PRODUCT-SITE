@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     const u = await one(
       `SELECT u.id, u.client_id, u.full_name, u.password_hash = crypt($2, u.password_hash) AS ok
          FROM users u
-        WHERE u.client_id::text = $1 OR lower(u.email) = lower($1) OR u.phone = $3 OR u.phone = '+91' || $3
+        WHERE u.client_id = replace(upper($1), ' ', '') OR lower(u.email) = lower($1) OR u.phone = $3 OR u.phone = '+91' || $3
         LIMIT 1`, [id, password, phone]);
     if (!u) await q(`SELECT crypt($1, gen_salt('bf', 10))`, [password]);   // same time for unknown ids
 
