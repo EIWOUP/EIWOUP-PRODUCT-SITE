@@ -107,7 +107,7 @@ let BASE = `http://localhost:${PORT}`;
 const servers = [];
 function startSite(port, extraEnv) {
   const proc = spawn(process.execPath, [path.join(root, 'tools', 'dev-server.mjs')], {
-    env: { ...process.env, PORT: String(port), RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '', RAZORPAY_WEBHOOK_SECRET: '', ...extraEnv },
+    env: { ...process.env, PORT: String(port), RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '', RAZORPAY_WEBHOOK_SECRET: '', EIMC_PAYMENTS: 'razorpay', ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   proc.log = '';
@@ -387,6 +387,36 @@ async function main() {
   ok(r.json.sales.on === false && /not switched on/.test(r.json.sales.message), 'no Razorpay keys: payments not switched on');
   r = await call('/api/account', null, { method: 'GET', cookie: B.cookie, base: `http://localhost:${PORT + 2}` });
   ok(r.status === 200 && r.json.sales.on === false, 'the account page still loads without payments');
+
+  // ---------------------------------------------------------------- sold on WhatsApp (the default until Razorpay is approved)
+  const WAB = `http://localhost:${PORT + 3}`;
+  const wa = startSite(PORT + 3, { ...env, EIMC_PAYMENTS: '' });
+  await waitFor(WAB, wa);
+  const W = await signUp('wa');
+  const wu = await one(`SELECT client_id, email FROM eimc.users WHERE id = $1`, [W.uid]);
+  r = await call('/api/subscribe', null, { method: 'GET', cookie: W.cookie, base: WAB });
+  ok(r.json.pay === 'whatsapp' && r.json.sales.on === true && r.json.canBuy === true, 'WhatsApp mode: Pro is on sale and this customer can buy');
+  r = await call('/api/subscribe', { action: 'whatsapp' }, { base: WAB });
+  ok(r.status === 401, 'WhatsApp request needs a signed-in customer');
+  r = await call('/api/subscribe', { action: 'whatsapp', plan: 'pro' }, { cookie: W.cookie, base: WAB });
+  const u = r.json?.url ? new URL(r.json.url) : null;
+  ok(r.status === 200 && u?.host === 'wa.me' && u.pathname === '/919104844881', 'WhatsApp request returns a wa.me link to 9104844881');
+  const text = u?.searchParams.get('text') || '';
+  ok(text === r.json.text && text.includes(`Client ID: ${wu.client_id}`) && text.includes(wu.email) && text.includes('₹352.82') && text.includes(`Request no: ${r.json.ticket}`),
+    '...with the fixed message: client ID, email, amount, request number');
+  const t1 = r.json.ticket;
+  const tk = await sql(`SELECT t.category, t.status, (SELECT count(*)::int FROM eimc.support_messages m WHERE m.ticket_id = t.id) AS n
+                          FROM eimc.support_tickets t WHERE t.user_id = $1 AND t.subject LIKE 'Subscription request%'`, [W.uid]);
+  ok(tk.length === 1 && tk[0].category === 'Billing & payments' && tk[0].status === 'open' && tk[0].n === 1, '...and logs one open Billing ticket for admin');
+  r = await call('/api/subscribe', { action: 'whatsapp', plan: 'pro' }, { cookie: W.cookie, base: WAB });
+  const again = await one(`SELECT count(*)::int AS n FROM eimc.support_tickets WHERE user_id = $1 AND subject LIKE 'Subscription request%'`, [W.uid]);
+  ok(r.status === 200 && r.json.ticket === t1 && again.n === 1, 'clicking again the same day reuses the ticket');
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro' }, { cookie: W.cookie, base: WAB });
+  ok(r.status === 503 && r.json.code === 'closed', 'WhatsApp mode: the Razorpay checkout cannot be opened');
+  r = await call('/api/account', null, { method: 'GET', cookie: W.cookie, base: WAB });
+  ok(r.status === 200 && r.json.sales.on === true && r.json.sales.mode === 'whatsapp', 'the account page offers Subscribe in WhatsApp mode');
+  r = await call('/api/subscribe', { action: 'whatsapp' }, { cookie: W.cookie });
+  ok(r.status === 409, 'Razorpay mode refuses the WhatsApp request');
 
   console.log(`\n${passed} checks passed`);
 }

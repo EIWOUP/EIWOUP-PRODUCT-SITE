@@ -36,7 +36,14 @@ export class BillingError extends Error {
 // (after Dhan's written approval). Until then live-mode payments stay closed, so nobody pays for
 // something they cannot get yet. Test keys (rzp_test_) always work, for trying the checkout.
 // EIMC_SELL_BEFORE_LIVE=1 opens sales early on purpose (pre-orders).
+/* How Pro is bought. Until Razorpay is approved, customers ask on WhatsApp, pay by UPI there,
+   and EIMC-Admin switches Pro on by hand (verified within 24 hours). EIMC_PAYMENTS=razorpay
+   brings the online checkout back. */
+export const WHATSAPP = '919104844881';
+export const payMode = () => (String(process.env.EIMC_PAYMENTS || '').trim().toLowerCase() === 'razorpay' ? 'razorpay' : 'whatsapp');
+
 export async function salesOpen() {
+  if (payMode() === 'whatsapp') return { on: true, mode: 'whatsapp', message: null };
   if (!configured()) return { on: false, mode: null, message: 'Online payments are not switched on yet. Write to support@eimc.app to subscribe.' };
   if (mode() === 'live' && String(process.env.EIMC_SELL_BEFORE_LIVE || '').trim() !== '1') {
     const p = await one(`SELECT relay_enabled FROM app_policy`);

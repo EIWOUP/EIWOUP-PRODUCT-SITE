@@ -148,7 +148,7 @@ async function account(uid) {
             gst: r2(paiseOf(s.price) / 100 - num(s.price)), total: paiseOf(s.price) / 100 }
         : null,
     pending: pending ? { startsAt: iso(pending.starts_at), confirming: !pending.starts_at } : null,
-    sales: { on: sales.on, message: sales.message },
+    sales: { on: sales.on, mode: sales.mode, message: sales.message },
     notifications: notes.map(n => ({
       id: `note-${n.id}`, channel: n.channel, title: n.title, body: n.body || '', read: n.is_read, created: iso(n.created_at),
     })),

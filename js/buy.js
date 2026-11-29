@@ -9,6 +9,10 @@
    pays, Checkout hands back a signed receipt that /api/subscribe checks
    and books. Razorpay's webhook books the same payment too, so a closed
    tab or a lost connection never loses a payment.
+
+   While Pro is sold on WhatsApp (st.pay === 'whatsapp'), the button logs
+   a support ticket and opens WhatsApp with a fixed message instead; the
+   customer pays by UPI there and EIMC switches Pro on within 24 hours.
    ════════════════════════════════════════════════════════════════════ */
 
 import { PLANS, inr, CURRENCY, GST_RATE, TRIAL_DAYS, CAPS, hasCap } from '/js/pricing-data.js';
@@ -23,6 +27,8 @@ const date = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', mont
 const money = n => `${CURRENCY}${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const days = TRIAL_DAYS === 1 ? 'day' : 'days';
 const here = `buy.html?plan=${plan?.id || 'pro'}`;
+const WA_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
+let wa = false;   // sold on WhatsApp (set from /api/subscribe)
 
 async function getJSON(url, opts) {
   const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -53,6 +59,7 @@ function render(st) {
   const net = st?.plan?.price ?? plan.monthly;
   const total = st?.plan?.total ?? Math.round(net * (1 + GST_RATE) * 100) / 100;
   const gst = Math.round((total - net) * 100) / 100;
+  wa = st?.pay === 'whatsapp';
 
   host.innerHTML = `
     <div class="kicker plain">Checkout &middot; Monthly</div>
@@ -61,21 +68,25 @@ function render(st) {
 
     <div class="box mt32">
       <div class="brow"><span class="k">Plan</span><span class="v">EIMC ${esc(plan.name)}</span></div>
-      <div class="brow"><span class="k">Billing</span><span class="v">Monthly, renews by itself</span></div>
+      <div class="brow"><span class="k">Billing</span><span class="v">${wa ? 'Monthly, renewed on WhatsApp' : 'Monthly, renews by itself'}</span></div>
       <div class="brow"><span class="k">Price</span><span class="v">${money(net)} / month${plan.listPrice ? ` <s class="dim">${money(plan.listPrice)}</s>` : ''}</span></div>
       <div class="brow"><span class="k">GST (${Math.round(GST_RATE * 100)}%)</span><span class="v">${money(gst)}</span></div>
       <div class="brow total"><span class="k">Charged each month</span><span class="v">${money(total)}</span></div>
       <div id="pay-area">${payArea(st, total)}</div>
     </div>
 
-    <p class="dim mt24" style="font-size:12.5px">
+    <p class="dim mt24" style="font-size:12.5px">${wa ? `
+      Prices in INR, GST included. Pay by UPI on WhatsApp, and renew each month the same way. Pro switches on
+      within 24 hours of your payment, on this account. EIMC never asks for your UPI PIN or an OTP: never share them.
+      By subscribing you agree to the <a class="tlink" href="terms.html">Terms</a> and the
+      <a class="tlink" href="refund.html">Cancellation &amp; refund policy</a>.` : `
       Prices in INR, GST included in the monthly charge. Payments are handled by Razorpay: pay by card
       or UPI Autopay, and EIMC never sees your card number or UPI PIN. Cancel any time from your
       account; you keep ${esc(plan.name)} until the end of the month you paid for.
       By subscribing you agree to the <a class="tlink" href="terms.html">Terms</a> and the
-      <a class="tlink" href="refund.html">Cancellation &amp; refund policy</a>.
+      <a class="tlink" href="refund.html">Cancellation &amp; refund policy</a>.`}
     </p>`;
-  wire();
+  wa ? wireWhatsApp() : wire();
 }
 
 function payArea(st, total) {
@@ -95,6 +106,13 @@ function payArea(st, total) {
   if (!st.canBuy) {
     return `<div class="note gold mt24">${esc(st.message || 'You are already subscribed.')}</div>
       <a class="btn btn-block mt16" href="account.html#subscription">Manage my subscription</a>`;
+  }
+  if (wa) {
+    return `
+    <button class="btn btn-block btn-fill mt24" id="pay">${WA_ICON}Subscribe on WhatsApp &middot; ${money(total)} a month</button>
+    <div class="note gold mt16"><b>Verified within 24 hours.</b> Send us the message on WhatsApp, pay by UPI, and your
+      account is verified and ${esc(plan.name)} switched on within 24 hours of your payment.</div>
+    <div class="note mt16" id="pay-msg" hidden></div>`;
   }
   const later = st.startsAt
     ? `<p class="dim mt16" style="font-size:12.5px">Your current ${st.current?.status === 'trialing' ? 'trial' : 'Pro period'} runs until
@@ -193,6 +211,44 @@ function done(okay, message, state) {
       : 'Your invoice is under Account &rarr; Orders &amp; invoices. EIMC Terminal picks up the new plan within the hour, or at once if you restart it.'}</p>
     <div class="btns mt16">
       <a class="btn btn-gold" href="account.html#subscription">See my subscription</a>
+      <a class="btn" href="download.html">Download the terminal</a>
+    </div>`;
+}
+
+/* ── subscribing on WhatsApp ──────────────────────────────────────── */
+function wireWhatsApp() {
+  const btn = document.getElementById('pay');
+  if (!btn) return;
+  const label = btn.innerHTML;
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    btn.textContent = 'Opening WhatsApp…';
+    // open the tab inside the click, or the browser blocks it as a pop-up once we have awaited
+    const tab = window.open('', '_blank');
+    try {
+      const r = await getJSON('/api/subscribe', { method: 'POST', body: JSON.stringify({ action: 'whatsapp', plan: plan.id }) });
+      if (tab && !tab.closed) { try { tab.opener = null; } catch { /* fine */ } tab.location.href = r.url; }
+      sent(r, !tab);
+    } catch (e) {
+      tab?.close();
+      btn.disabled = false; btn.innerHTML = label;
+      if (e.code === 'expired') { location.href = `login.html?next=${encodeURIComponent(here)}`; return; }
+      say(esc(e.message), 'warn');
+    }
+  });
+}
+
+function sent(r, blocked) {
+  document.getElementById('pay-area').innerHTML = `
+    <div class="note gold mt24"><b>Your request ${esc(r.ticket)} is in.</b> ${blocked
+      ? 'Tap the button below to open WhatsApp and send the message.'
+      : 'WhatsApp opened in a new tab with your message ready: press send.'}</div>
+    <a class="btn btn-block btn-fill mt16" href="${esc(r.url)}" target="_blank" rel="noopener">${WA_ICON}${blocked ? 'Open WhatsApp' : 'Open WhatsApp again'}</a>
+    <p class="dim mt16" style="font-size:12.5px">We reply on WhatsApp +91 91048 44881 with the UPI details. After you pay,
+      <b>your account is verified and Pro switched on within 24 hours</b>. EIMC Terminal picks up the new plan within the
+      hour after that, or at once if you restart it. No WhatsApp? Reply on the support ticket instead.</p>
+    <div class="btns mt16">
+      <a class="btn" href="account.html#support">See my request</a>
       <a class="btn" href="download.html">Download the terminal</a>
     </div>`;
 }

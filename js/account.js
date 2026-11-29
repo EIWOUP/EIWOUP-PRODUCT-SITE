@@ -376,7 +376,7 @@ S.payments = () => {
         <div class="pm-a"><span class="muted">${m.default && A.upcoming ? 'Charged each month' : 'Used before'}</span></div>
       </div>`).join('') : '<p class="muted">No saved method yet. The card or UPI Autopay mandate you subscribe with is saved here.</p>'}
     </div>
-    <p class="fine mt16">${ICON.shield}Card and UPI details are held by Razorpay, never by EIMC: we only see the last digits. Your monthly charge uses the card or UPI mandate you subscribed with. To pay another way, cancel and subscribe again: a new subscription starts when your paid days end.</p>
+    <p class="fine mt16">${ICON.shield}${A.sales?.mode === 'whatsapp' ? 'Pro is paid by UPI, arranged on WhatsApp with EIMC: tap Subscribe to Pro and send the ready-made message. Your account is verified within 24 hours of your payment. EIMC never asks for your UPI PIN or an OTP.</p>' : `Card and UPI details are held by Razorpay, never by EIMC: we only see the last digits. Your monthly charge uses the card or UPI mandate you subscribed with. To pay another way, cancel and subscribe again: a new subscription starts when your paid days end.</p>`}
   </section>
 
   <section class="card">

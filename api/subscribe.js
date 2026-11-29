@@ -5,12 +5,15 @@
                                         would start now or when their paid days / trial end
    POST { action: 'start', plan }    -> opens (or re-offers) a Razorpay subscription and returns
                                         the options Razorpay Checkout needs in the browser
+   POST { action: 'whatsapp' }       -> while Pro is sold on WhatsApp (payMode() 'whatsapp'): logs the
+                                        request as a support ticket (one per day is reused) and returns
+                                        the wa.me link with the fixed message for the customer to send
    POST { action: 'verify', razorpay_payment_id, razorpay_subscription_id, razorpay_signature }
                                      -> checks Checkout's signature, reads the subscription back
                                         from Razorpay and books it (the webhook would too: whichever
                                         arrives first books it, the other finds it done) */
-import { one } from './_db.js';
-import { BillingError, applyGateway, buyState, istDate, paiseOf, salesOpen, startCheckout } from './_billing.js';
+import { one, tx } from './_db.js';
+import { BillingError, WHATSAPP, applyGateway, buyState, istDate, paiseOf, payMode, salesOpen, startCheckout } from './_billing.js';
 import { GatewayError, checkoutSignatureOk, keyId, rzp } from './_razorpay.js';
 import { body, currentUser, fail, sameOrigin, send } from './_session.js';
 
@@ -18,6 +21,8 @@ const ID = /^[A-Za-z0-9_]{6,64}$/;
 // after Razorpay took the payment, a failure here only delays the booking: the webhook books it too
 const AFTER_PAYMENT = 'Your payment went through, but we could not confirm it just yet. Pro switches on within a few minutes; refresh your account page then. If it does not, write to support@eimc.app.';
 const iso = d => (d ? new Date(d).toISOString() : null);
+const REQUEST_SUBJECT = 'Subscription request — EIMC Pro';
+const rupees = n => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 async function state(uid) {
   const [sales, plan, st] = await Promise.all([
@@ -29,6 +34,7 @@ async function state(uid) {
   const s = st?.current;
   return {
     signedIn: !!uid,
+    pay: payMode(),
     sales,
     plan: plan && { code: plan.code, name: plan.name, price, total: paiseOf(price) / 100 },
     current: s ? {
@@ -55,7 +61,43 @@ export default async function handler(req, res) {
     const b = await body(req);
     action = b.action;
 
+    if (b.action === 'whatsapp') {
+      if (payMode() !== 'whatsapp') return fail(res, 409, 'Subscribe with the online checkout on this page.', 'closed');
+      const st = await buyState(uid);
+      if (!st.canBuy) return fail(res, 409, st.message, st.reason);
+      const [u, plan] = await Promise.all([
+        one(`SELECT full_name, email, client_id FROM users WHERE id = $1`, [uid]),
+        one(`SELECT name, price_monthly FROM plans WHERE code = 'pro'`),
+      ]);
+      const price = Number(plan.price_monthly), total = paiseOf(price) / 100;
+      const text = (no) => [
+        `Hello EIMC, I want to subscribe to EIMC ${plan.name} (monthly).`,
+        `Client ID: ${u.client_id}`,
+        `Name: ${u.full_name || '-'}`,
+        `Email: ${u.email}`,
+        `Amount: ${rupees(total)} a month (${rupees(price)} + 18% GST)`,
+        `Request no: ${no}`,
+        'Please send me the UPI details to confirm my subscription.',
+      ].join('\n');
+      // one request a day: clicking again reuses the open ticket instead of filling the inbox
+      let t = await one(`SELECT ticket_no FROM support_tickets WHERE user_id = $1 AND subject = $2
+                           AND status NOT IN ('resolved','closed') AND created_at > now() - interval '1 day'
+                         ORDER BY created_at DESC LIMIT 1`, [uid, REQUEST_SUBJECT]);
+      if (!t) {
+        t = await tx(async c => {
+          const r = (await c.query(`INSERT INTO support_tickets (user_id, category, subject, include_system) VALUES ($1, 'Billing & payments', $2, false)
+                                    RETURNING id, ticket_no`, [uid, REQUEST_SUBJECT])).rows[0];
+          await c.query(`INSERT INTO support_messages (ticket_id, sender, body) VALUES ($1, 'customer', $2)`,
+            [r.id, `${text(r.ticket_no)}\n\n(Sent from the website's Subscribe button. The customer was sent to WhatsApp +${WHATSAPP} to pay by UPI.)`]);
+          return r;
+        });
+      }
+      const msg = text(t.ticket_no);
+      return send(res, 200, { ok: true, ticket: t.ticket_no, text: msg, url: `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}` });
+    }
+
     if (b.action === 'start') {
+      if (payMode() !== 'razorpay') return fail(res, 503, 'Pro is sold on WhatsApp for now. Use the Subscribe on WhatsApp button.', 'closed');
       const sales = await salesOpen();
       if (!sales.on) return fail(res, 503, sales.message, 'closed');
       const { checkout, plan } = await startCheckout(uid, String(b.plan || 'pro'));
