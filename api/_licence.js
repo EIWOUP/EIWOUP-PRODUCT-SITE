@@ -60,8 +60,9 @@ function signingKey() {
   const seed = Buffer.from(raw.trim(), 'base64url');
   if (seed.length !== 32 || !kid) throw new Error('EIMC_SIGNING_KEY / EIMC_SIGNING_KEY_ID are not configured');
   const key = crypto.createPrivateKey({ key: Buffer.concat([PKCS8_ED25519, seed]), format: 'der', type: 'pkcs8' });
-  const pub = crypto.createPublicKey(key).export({ format: 'der', type: 'spki' }).subarray(-32);
-  signer = { kid, key, publicKey: b64u(pub) };
+  const verifier = crypto.createPublicKey(key);
+  const pub = verifier.export({ format: 'der', type: 'spki' }).subarray(-32);
+  signer = { kid, key, verifier, publicKey: b64u(pub) };
   return signer;
 }
 
@@ -78,11 +79,31 @@ export function mint(claims) {
   return `${encoded}.${b64u(sig)}`;
 }
 
+/* A licence this server issued, still valid, for this PC -> its claims; anything else -> null.
+   Used by /api/app/inbox, where the terminal shows its licence instead of a password. */
+export function verifyLicence(token, deviceId) {
+  const s = signingKey();
+  const m = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(String(token || ''));
+  if (!m) return null;
+  try {
+    if (!crypto.verify(null, Buffer.from(m[1], 'ascii'), s.verifier, Buffer.from(m[2], 'base64url'))) return null;
+    const c = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8'));
+    if (c.v !== TOKEN_VERSION || c.kid !== s.kid || !(c.exp > Date.now() / 1000) || c.dev !== deviceId || !c.sub) return null;
+    return c;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------------------------------------------------------------- policy, notices */
 export async function policy() {
+  // planned_* (DB 15) are read through to_jsonb so this keeps working on a database without them.
   return one(
     `SELECT p.min_supported_version, p.update_message, p.licence_ttl_hours, p.relay_enabled,
             s.is_down, s.reason, s.message, s.expected_back_at,
+            (to_jsonb(s) ->> 'planned_start')::timestamptz AS planned_start,
+            (to_jsonb(s) ->> 'planned_end')::timestamptz AS planned_end,
+            to_jsonb(s) ->> 'planned_message' AS planned_message,
             r.version AS latest_version, r.download_url, r.sha256, r.size_bytes, r.notes, r.released_at
        FROM app_policy p
        CROSS JOIN service_status s
@@ -96,8 +117,84 @@ export function publicPolicy(p) {
       downloadUrl: p.download_url || null, sha256: p.sha256 || null, sizeBytes: p.size_bytes ? Number(p.size_bytes) : null,
       notes: p.notes || null, releasedAt: p.released_at || null, updateMessage: p.update_message,
     },
-    service: { down: !!p.is_down, reason: p.reason || null, message: p.message || null, expectedBackAt: p.expected_back_at || null },
+    service: {
+      down: !!p.is_down, reason: p.reason || null, message: p.message || null, expectedBackAt: p.expected_back_at || null,
+      // maintenance announced in advance (admin → Releases & access); shown until it is over
+      planned: p.planned_start && p.planned_end && new Date(p.planned_end) > new Date()
+        ? { start: new Date(p.planned_start).toISOString(), end: new Date(p.planned_end).toISOString(), message: p.planned_message || null }
+        : null,
+    },
   };
+}
+
+/* ---------------------------------------------------------------- the terminal's account popover */
+/* The subscription card. `status` is already what the customer reads:
+     free | trial | active | ending (cancelled, paid days left) | payment_due | expired */
+export async function subscriptionSummary(userId) {
+  const r = await one(
+    `SELECT s.id AS sub_id, s.status, s.cancel_at_period_end, s.started_at, s.trial_end,
+            s.current_period_start, s.current_period_end, pl.name AS plan_name,
+            CASE WHEN s.id IS NULL THEN NULL ELSE eimc.access_until(s) END AS access_until,
+            l.max_devices,
+            (SELECT count(*)::int FROM devices d WHERE d.user_id = u.id AND NOT d.revoked AND NOT d.blocked) AS pcs_used
+       FROM users u
+       LEFT JOIN subscriptions s ON s.user_id = u.id AND s.is_current
+       LEFT JOIN plans pl ON pl.code = s.plan_code
+       LEFT JOIN licences l ON l.user_id = u.id
+      WHERE u.id = $1`, [userId]);
+  if (!r) return null;
+  const iso = d => (d ? new Date(d).toISOString() : null);
+  const trial = r.status === 'trialing';
+  let status;
+  if (!r.sub_id) status = 'free';
+  else if (!r.access_until) status = 'expired';
+  else if (trial) status = 'trial';
+  else if (['past_due', 'halted'].includes(r.status)) status = 'payment_due';
+  else if (r.status === 'cancelled' || r.cancel_at_period_end) status = 'ending';
+  else status = 'active';
+  return {
+    status,
+    planName: r.sub_id ? r.plan_name + (trial ? ' trial' : '') : 'Free',
+    periodStart: iso(trial ? r.started_at : r.current_period_start || r.started_at),
+    periodEnd: iso(trial ? r.trial_end || r.current_period_end : r.current_period_end),
+    accessUntil: iso(r.access_until),
+    cancelAtPeriodEnd: !!r.cancel_at_period_end,
+    pcs: { used: r.pcs_used, max: r.max_devices || 1 },
+  };
+}
+
+/* Messages the EIMC team sent this customer (admin → Email & push, support-ticket replies): the
+   same in_app / push rows the website account page lists. One message sent on both channels is
+   two rows, so rows with the same title and body from the same second are shown once. */
+export async function personalMessages(userId) {
+  const rows = await many(
+    `SELECT min(id) AS id, title, body, bool_and(is_read) AS read, max(created_at) AS created
+       FROM notifications
+      WHERE user_id = $1 AND channel IN ('in_app', 'push') AND created_at > now() - interval '60 days'
+      GROUP BY title, body, date_trunc('second', created_at)
+      ORDER BY max(created_at) DESC
+      LIMIT 30`, [userId]);
+  return rows.map(n => ({ id: `note-${n.id}`, title: n.title, body: n.body || '', read: n.read, created: new Date(n.created).toISOString() }));
+}
+
+/* "Seen in the terminal" = read on the website too. Everything up to `upTo` (the newest message
+   the terminal showed); the +1 ms covers the microseconds an ISO time drops. */
+export async function markMessagesRead(userId, upTo) {
+  const t = new Date(upTo);
+  if (Number.isNaN(t.getTime())) return 0;
+  const until = new Date(Math.min(t.getTime(), Date.now()));
+  return (await q(
+    `UPDATE notifications SET is_read = true
+      WHERE user_id = $1 AND NOT is_read AND channel IN ('in_app', 'push') AND created_at < $2::timestamptz + interval '1 millisecond'`,
+    [userId, until.toISOString()])).rowCount;
+}
+
+/* Everything the popover shows apart from the licence itself. */
+export async function popoverData(userId, planCode) {
+  const [subscription, messages, list] = await Promise.all([
+    subscriptionSummary(userId), personalMessages(userId), notices('terminal', planCode),
+  ]);
+  return { subscription, messages, notices: list };
 }
 
 /* active notices for the terminal (or the site); planCode = null -> only the ones for everyone */

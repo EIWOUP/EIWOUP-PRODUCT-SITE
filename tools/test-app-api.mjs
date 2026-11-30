@@ -180,8 +180,75 @@ async function main() {
   r = await call('/api/app/refresh', { refresh_token: rtA, device_id: devA, app_version: VER });
   ok(r.status === 200 && r.json.notices.map(n => n.title).sort().join() === 'All,Pro', 'terminal notices: everyone + own plan, not site-only');
   rtA = r.json.refreshToken;
+  ok(r.json.subscription?.status === 'trial' && r.json.subscription.pcs.used === 1 && r.json.subscription.pcs.max === 1
+     && Array.isArray(r.json.messages), 'refresh carries the subscription card (trial, 1 of 1 PCs) and messages');
+  let licA = r.json.licenceToken;
   r = await call('/api/app/status', null, 'GET');
   ok(r.json.notices.map(n => n.title).join() === 'All', 'public status lists only notices for everyone');
+
+  // inbox: the account popover's 5-minute poll, authorised by the licence itself
+  const inbox = (token, payload = {}) => fetch(BASE + '/api/app/inbox', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': IP, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ device_id: devA, app_version: VER, ...payload }),
+  }).then(async x => ({ status: x.status, json: await x.json().catch(() => null) }));
+  r = await inbox(licA);
+  ok(r.status === 200 && r.json.subscription.status === 'trial' && r.json.notices.map(n => n.title).sort().join() === 'All,Pro'
+     && r.json.policy.version.latest === VER && r.json.messages.length === 1 && /^Welcome to EIMC/.test(r.json.messages[0].title),
+     'inbox with a valid licence: subscription, notices, policy, and the sign-up welcome message');
+  // one message sent on in_app + push (two rows, same second) is one message; email rows are not listed
+  await sql(`INSERT INTO notifications (user_id, channel, title, body, created_at)
+             SELECT $1, ch, 'Hello from EIMC', 'Your setup is ready', now() - interval '2 minutes' FROM unnest(ARRAY['in_app','push']) ch`, [uid]);
+  await sql(`INSERT INTO notifications (user_id, channel, title, body) VALUES ($1, 'email', 'Email only', 'x')`, [uid]);
+  const other = (await sql(`SELECT id FROM users WHERE id <> $1 ORDER BY id LIMIT 1`, [uid])).rows[0].id;
+  const otherNote = (await sql(`INSERT INTO notifications (user_id, channel, title, body, created_at) VALUES ($1, 'in_app', 'Not yours', 'x', now() - interval '5 minutes') RETURNING id`, [other])).rows[0].id;
+  r = await inbox(licA);
+  const hello = r.json.messages.filter(m => m.title === 'Hello from EIMC');
+  ok(r.json.messages.length === 2 && hello.length === 1 && hello[0].read === false && /^note-\d+$/.test(hello[0].id)
+     && r.json.messages[0].created >= r.json.messages[1].created, 'in_app + push copies of one message show once, unread, newest first; email is not listed');
+  r = await inbox(licA, { read_up_to: r.json.messages[0].created });
+  ok(r.json.messages.every(m => m.read), 'read_up_to marks the shown messages read');
+  ok((await sql(`SELECT bool_and(is_read) b FROM notifications WHERE user_id = $1 AND channel IN ('in_app','push')`, [uid])).rows[0].b === true,
+     'both copies are read on the website account page too');
+  ok((await sql(`SELECT is_read FROM notifications WHERE id = $1`, [otherNote])).rows[0].is_read === false, "another customer's messages are not touched");
+  await sql(`DELETE FROM notifications WHERE id = $1`, [otherNote]);
+  // what the customer reads on the status badge
+  const subAs = async (set, want, what) => {
+    await sql(`UPDATE subscriptions SET ${set} WHERE user_id = $1 AND is_current`, [uid]);
+    const x = await inbox(licA);
+    ok(x.json.subscription.status === want, `${what} = ${want}`);
+  };
+  await subAs(`status = 'active', current_period_start = now() - interval '1 day', current_period_end = now() + interval '29 days'`, 'active', 'paid and renewing');
+  await subAs(`cancel_at_period_end = true`, 'ending', 'cancelled with paid days left');
+  await subAs(`cancel_at_period_end = false, status = 'past_due'`, 'payment_due', 'renewal payment failed');
+  await subAs(`status = 'trialing'`, 'trial', 'trial');
+  // planned maintenance: sent while it is ahead or running, gone once over
+  await sql(`UPDATE service_status SET planned_start = now() + interval '1 day', planned_end = now() + interval '1 day 2 hours', planned_message = 'Server upgrade'`);
+  r = await inbox(licA);
+  ok(r.json.policy.service.planned?.message === 'Server upgrade' && r.json.policy.service.down === false, 'planned maintenance reaches the terminal (service not down)');
+  await sql(`UPDATE service_status SET planned_start = now() - interval '3 hours', planned_end = now() - interval '1 hour'`);
+  r = await inbox(licA);
+  ok(r.json.policy.service.planned === null, 'finished maintenance is no longer sent');
+  await sql(`UPDATE service_status SET planned_start = NULL, planned_end = NULL, planned_message = NULL`);
+  // refusals: no licence, another PC, edited, expired, signed with another key
+  const mintWith = (key, claims) => {
+    const payload = { ...v.claims, ...claims };
+    const enc = Buffer.from(JSON.stringify(Object.fromEntries(Object.keys(payload).sort().map(k => [k, payload[k]])))).toString('base64url');
+    return `${enc}.${crypto.sign(null, Buffer.from(enc, 'ascii'), key).toString('base64url')}`;
+  };
+  v = verify(licA, devA);
+  r = await inbox(null);
+  ok(r.status === 401 && r.json.code === 'SIGNED_OUT', 'inbox without a licence = SIGNED_OUT');
+  r = await inbox(licA, { device_id: devB });
+  ok(r.status === 401 && r.json.code === 'SIGNED_OUT', "inbox with another PC's licence = SIGNED_OUT");
+  const [encA, sigA] = licA.split('.');
+  r = await inbox(Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(encA, 'base64url')), plan: 'elite' })).toString('base64url') + '.' + sigA);
+  ok(r.status === 401, 'inbox with an edited licence = SIGNED_OUT');
+  r = await inbox(mintWith(privateKey, { exp: Math.floor(Date.now() / 1000) - 60 }));
+  ok(r.status === 401, 'inbox with an expired licence = SIGNED_OUT');
+  ok((await inbox(mintWith(privateKey, {}))).status === 200, '(control: the same claims re-signed with the right key pass)');
+  r = await inbox(mintWith(crypto.generateKeyPairSync('ed25519').privateKey, {}));
+  ok(r.status === 401, 'inbox with a licence signed by another key = SIGNED_OUT');
 
   // trial over -> still signed in, but Free (demo data), not locked out
   await sql(`UPDATE subscriptions SET trial_end = now() - interval '1 minute', current_period_end = now() - interval '1 minute' WHERE user_id = $1 AND is_current`, [uid]);
@@ -196,6 +263,8 @@ async function main() {
   ok(r.status === 200 && r.json.ok, 'sign out');
   r = await call('/api/app/refresh', { refresh_token: rtA, device_id: devA, app_version: VER });
   ok(r.status === 401, 'signed-out PC cannot refresh');
+  r = await inbox(licA);
+  ok(r.status === 401 && r.json.code === 'SIGNED_OUT', 'a signed-out PC gets SIGNED_OUT from inbox, even with an unexpired licence');
   r = await call('/api/app/logout', { refresh_token: 'y'.repeat(43), device_id: devA });
   ok(r.status === 200 && r.json.ok, 'sign out with an unknown token still answers ok');
   r = await call('/api/app/login', { id: email, password, device_id: devB, device_label: 'PC-B', app_version: VER });

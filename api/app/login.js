@@ -1,6 +1,6 @@
 /* POST /api/app/login  — EIMC Terminal sign-in, once per PC.
      { id, password, device_id, device_label, os, app_version }
-   -> { licenceToken, refreshToken, licence, account, policy, notices, serverTime }
+   -> { licenceToken, refreshToken, licence, account, policy, notices, subscription, messages, serverTime }
 
    id may be the client ID, email or mobile number (same as the website). On success this PC
    takes one of the account's device slots, and the terminal keeps the refresh token to stay
@@ -9,8 +9,8 @@
 import { one, q, tx } from '../_db.js';
 import { body, clientIp, fail, send } from '../_session.js';
 import {
-  AppError, appVersionOf, denial, deviceIdOf, issueLicence, logEvent, newRefreshToken, notices, policy,
-  publicPolicy, sendError, sha256, text,
+  AppError, appVersionOf, denial, deviceIdOf, issueLicence, logEvent, newRefreshToken, policy,
+  popoverData, publicPolicy, sendError, sha256, text,
 } from '../_licence.js';
 
 const MAX_FAILS = 5;          // per login id, and per IP (x4), in the window below: same as the website
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
     return send(res, 200, {
       licenceToken: token, refreshToken: out.refresh.token, licence,
       account: { userId: String(userId), clientId: String(u.client_id), name: u.full_name },
-      policy: publicPolicy(pol), notices: await notices('terminal', licence.plan), serverTime: Date.now(),
+      policy: publicPolicy(pol), ...(await popoverData(userId, licence.plan)), serverTime: Date.now(),
     });
   } catch (e) {
     if (e instanceof AppError && userId && e.code !== 'BAD_REQUEST')

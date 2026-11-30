@@ -1,6 +1,6 @@
 /* POST /api/app/refresh  — keeps a signed-in terminal signed in, with no password.
      { refresh_token, device_id, app_version }
-   -> { licenceToken, refreshToken, licence, account, policy, notices, serverTime }
+   -> { licenceToken, refreshToken, licence, account, policy, notices, subscription, messages, serverTime }
 
    The terminal calls this at launch and about once an hour. Every call re-checks the account
    (ban, subscription, version, maintenance, this PC) and replaces the refresh token, so:
@@ -13,7 +13,7 @@ import { one, q, tx } from '../_db.js';
 import { body, clientIp, fail, send } from '../_session.js';
 import {
   AppError, REFRESH_REUSE_GRACE_SEC, appVersionOf, denial, deviceIdOf, issueLicence, logEvent, newRefreshToken,
-  notices, policy, publicPolicy, sendError, sha256,
+  policy, popoverData, publicPolicy, sendError, sha256,
 } from '../_licence.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/;
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
     return send(res, 200, {
       licenceToken: token, refreshToken: refresh.token, licence,
       ...(u ? { account: { userId: String(userId), clientId: String(u.client_id), name: u.full_name } } : {}),
-      policy: publicPolicy(pol), notices: await notices('terminal', licence.plan), serverTime: Date.now(),
+      policy: publicPolicy(pol), ...(await popoverData(userId, licence.plan)), serverTime: Date.now(),
     });
   } catch (e) {
     if (e instanceof AppError && userId && !['SIGNED_OUT', 'STALE_REFRESH', 'BAD_REQUEST'].includes(e.code))
