@@ -88,6 +88,10 @@
   <div class="wrap">
     <div class="kicker plain">Download</div>
     <h1 class="d1">EIMC Terminal <em>for Windows.</em></h1>
+    <p class="lede">
+      One installer, ready in a couple of minutes. Download it, sign in with your EIMC account, and the
+      orders behind every candle are on your screen.
+    </p>
     <div class="btns mt32">
       <a class="btn btn-lg btn-fill" id="dl" href="#" aria-disabled="true">Download for Windows</a>
       <a class="btn btn-lg" href="features.html">See what it does first</a>
@@ -99,44 +103,68 @@
   </div>
 </section>
 
-<section class="band" id="versions">
-  <div class="wrap narrow">
-    <div class="kicker"><span class="n">01</span> <b>Versions</b></div>
-    <h2 class="d2 mb32">Active versions.</h2>
-    <p class="lede">These versions of EIMC Terminal are active and can be used right now:</p>
-    <div class="ver-list mt24" id="ver-list">
-      <span class="ver-chip"><b>v1.25.218.94</b><i>Latest</i></span>
-      <span class="ver-chip"><b>v1.25.218.93</b><i>Supported</i></span>
-    </div>
-    <div class="note warn mt32" id="ver-old">
-      <b>Using an older version?</b> Any version lower than <b data-ver-min>v1.25.218.93</b> is outdated and
-      will no longer connect. Download the latest version above and install it over your current one: your
-      charts, drawings and settings are kept.
-    </div>
-    <div class="note gold mt24">
-      <b>Thank you for your support.</b> We continuously improve EIMC Terminal based on your reviews and
-      suggestions, and every update brings new features and refinements. Keep your terminal up to date to get
-      the best experience.
+<section class="band" id="install">
+  <span id="versions" aria-hidden="true"></span>
+  <div class="wrap">
+    <div class="row wide-left">
+      <div class="row-copy">
+        <div class="kicker"><span class="n">01</span> <b>Versions</b></div>
+        <h2 class="d2 mb32">Active versions.</h2>
+        <div class="steps">
+          <div class="step"><div><h4><span data-ver-latest>v1.25.218.94</span> &middot; Latest</h4><p>The newest version, with every feature and improvement. Recommended for everyone.</p></div></div>
+          <div class="step" id="ver-min-step"><div><h4><span data-ver-min>v1.25.218.93</span> &middot; Oldest supported</h4><p>Still active and can be used today. Please update to the latest version when you can.</p></div></div>
+          <div class="step"><div><h4>Update in one step</h4><p>Download the latest version above and install it over your current one. Your charts, drawings, layouts and recordings are kept.</p></div></div>
+          <div class="step"><div><h4>If Windows asks</h4><p>If Windows shows &ldquo;Windows protected your PC&rdquo;, click <b>More info &rarr; Run anyway</b> to continue the installation.</p></div></div>
+        </div>
+      </div>
+      <div class="row-media">
+        <div class="note warn">
+          <b>Using an older version?</b> Any version lower than <b data-ver-min>v1.25.218.93</b> is outdated
+          and will no longer connect. Download the latest version above and install it over your current one.
+        </div>
+        <div class="note mt24">
+          <b>Thank you for your support.</b> We continuously improve EIMC Terminal based on your reviews and
+          suggestions, and every update brings new features and refinements. Keep your terminal up to date to
+          get the best experience.
+        </div>
+        <div class="note mt24">
+          <b>Uninstalling.</b> Settings &#8594; Apps &#8594; EIMC Terminal, or the Start-menu uninstaller.
+          Your charts, drawings and recordings stay on your PC, so reinstalling later brings them back.
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <section class="band band-alt" id="signin">
-  <span id="install" aria-hidden="true"></span>
   <span id="eimc-data" aria-hidden="true"></span>
-  <div class="wrap narrow">
-    <div class="kicker"><span class="n">02</span> <b>Install &amp; sign in</b></div>
-    <h2 class="d2 mb32">Ready in two minutes.</h2>
-    <div class="steps">
-      <div class="step"><div><h4>Download and run the installer</h4><p>Open the downloaded file and follow the steps. If Windows shows &ldquo;Windows protected your PC&rdquo;, click <b>More info &rarr; Run anyway</b>.</p></div></div>
-      <div class="step"><div><h4>Create your account</h4><p><a class="tlink" href="signup.html">Sign up</a> with your email and mobile number. Every new account gets a 1-day Pro trial, no card needed.</p></div></div>
-      <div class="step"><div><h4>Sign in to the terminal</h4><p>Open EIMC Terminal and sign in with your <b>client ID or email</b> and your <b>password</b>. It stays signed in on that PC.</p></div></div>
-      <div class="step"><div><h4>Start trading smarter</h4><p>On Pro or the trial, the live market streams in automatically. On Free, every mode runs on demo data.</p></div></div>
-    </div>
-    <div class="note mt32">
-      <b>One active device per account.</b> Moving to a new PC? Remove the old one under
-      <a class="tlink" href="account.html#devices">Account &rarr; Licence &amp; devices</a>, then sign in on the new one.
-      EIMC will never ask for a broker password, OTP or access token.
+  <div class="wrap">
+    <div class="row wide-left">
+      <div class="row-copy">
+        <div class="kicker"><span class="n">02</span> <b>Install &amp; sign in</b></div>
+        <h2 class="d2 mb32">Ready in two minutes.</h2>
+        <p class="lede mb32">No broker account, no API subscription, no token to paste each morning. EIMC brings the live market to the terminal itself.</p>
+        <div class="steps">
+          <div class="step"><div><h4>Download and run the installer</h4><p>Open the downloaded file and follow the steps. It takes about a minute.</p></div></div>
+          <div class="step"><div><h4>Create your account</h4><p><a class="tlink" href="signup.html">Sign up</a> with your email and mobile number. Every new account gets a 1-day Pro trial, no card needed.</p></div></div>
+          <div class="step"><div><h4>Sign in to the terminal</h4><p>Open EIMC Terminal and sign in with your <b>client ID or email</b> and your <b>password</b>. It stays signed in on that PC.</p></div></div>
+          <div class="step"><div><h4>The market is live</h4><p>On Pro or the trial, the live market streams in automatically. On Free, every mode runs on demo data.</p></div></div>
+        </div>
+      </div>
+      <div class="row-media">
+        <div class="note">
+          <b>Your plan follows you.</b> Subscribe, renew or cancel on this website; the terminal picks the change
+          up within the hour, or at once when you restart it.
+        </div>
+        <div class="note mt24">
+          <b>One active device per account.</b> Moving to a new PC? Remove the old one under
+          <a class="tlink" href="account.html#devices">Account &rarr; Licence &amp; devices</a>, then sign in on the new one.
+        </div>
+        <div class="note mt24">
+          <b>We never ask for a broker login.</b> EIMC will never ask for a broker password,
+          OTP or access token. Anyone who does is not us.
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -186,6 +214,14 @@
       <div class="r"><div class="k">Devices</div><div class="v">One active PC per account</div></div>
       <div class="r"><div class="k">Markets</div><div class="v">NSE &middot; BSE &middot; MCX</div></div>
     </div>
+  </div>
+</section>
+
+<section class="close-band">
+  <div class="wrap">
+    <h2 class="d2">One day of Pro, free.</h2>
+    <p class="lede">Install the free version first if you like — the trial will still be there when you want the live market.</p>
+    <div class="btns"><a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1-day Pro trial</a><a class="btn btn-lg" href="pricing.html">Compare the plans</a></div>
   </div>
 </section>
 
@@ -269,10 +305,10 @@
         check.innerHTML = `<b>What is new in ${esc(v.latest)}.</b> ${esc(v.notes)}`;
       }
       // the active versions: the latest, and the oldest one still allowed to connect
-      const vs = [[v.latest, 'Latest']];
-      if (v.minSupported && v.minSupported !== v.latest) vs.push([v.minSupported, 'Oldest supported']);
-      document.getElementById('ver-list').innerHTML = vs.map(([n, t]) => `<span class="ver-chip"><b>v${esc(String(n).replace(/^v/, ''))}</b><i>${t}</i></span>`).join('');
-      document.querySelectorAll('[data-ver-min]').forEach(n => { n.textContent = 'v' + String(v.minSupported || v.latest).replace(/^v/, ''); });
+      const vn = x => 'v' + String(x).replace(/^v/, '');
+      document.querySelectorAll('[data-ver-latest]').forEach(n => { n.textContent = vn(v.latest); });
+      document.querySelectorAll('[data-ver-min]').forEach(n => { n.textContent = vn(v.minSupported || v.latest); });
+      if (!v.minSupported || v.minSupported === v.latest) document.getElementById('ver-min-step')?.remove();
     } else {
       off('Download coming soon');
       meta.innerHTML = 'The installer is being prepared. <a class="tlink" href="signup.html">Make your account</a> now, and write to <a class="tlink" href="mailto:support@eimc.app">support@eimc.app</a> for early access.';

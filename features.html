@@ -86,10 +86,10 @@
 <main>
 
 <!-- ════════════════════════════════════════════════ WATCH IT WORK ═══
-     Real recordings and screenshots from the shipping app. Every block
-     reads top to bottom: the section title, the picture, then the
-     explanation. js/media.js lazy-loads each clip, plays it only while it
-     is on screen, and drives the playback bar. -->
+     Real recordings and screenshots from the shipping app. Every number
+     in a callout (.sc-chip) and in the copy was read off the frame it
+     sits beside. js/media.js lazy-loads each clip, plays it only while
+     it is on screen, and drives the tilt and the playback bar. -->
 <section class="band sc-band" id="watch">
   <div class="wrap">
     <div class="sc-intro">
@@ -97,18 +97,13 @@
       <h2 class="d2">Real screens. <em>Real sessions.</em></h2>
       <p class="lede mt24">
         Every recording and screenshot on this page was taken straight from EIMC Terminal during live NIFTY
-        sessions. Each section starts with what you are looking at, shows it to you, then explains how to use
-        it in your own trading.
+        sessions. Every frame is shown pixel for pixel, exactly as it looks in the app, with a
+        plain explanation of how to use it in your own trading.
       </p>
     </div>
 
     <!-- ── REC 01 · ORDER BOOK ─────────────────────────────────── -->
-    <article class="sc sc-first" id="watch-book" style="--sc:#4c7dff;--sc2:#38bdf8">
-      <header class="sc-head">
-        <div class="sc-k"><span class="sc-tag">REC 01</span> Live market &middot; order book</div>
-        <h3 class="d2 sc-h">Order Book <em>Intelligence.</em></h3>
-        <p class="sc-sub">See the size waiting at every price, before price gets there.</p>
-      </header>
+    <article class="sc sc-first wide" id="watch-book" style="--sc:#4c7dff;--sc2:#38bdf8">
       <figure class="sc-media">
         <div class="sc-float">
           <div class="sc-frame" data-px="golden" style="--nw:1920;--nh:1080">
@@ -125,8 +120,10 @@
         <figcaption class="sc-cap"><b>Real recording</b> &middot; NIFTY 1m with the order-flow heatmap &middot; Book tab on NIFTY NOV FUT</figcaption>
       </figure>
       <div class="sc-copy">
+        <div class="sc-k"><span class="sc-tag">REC 01</span> Live market &middot; order book</div>
+        <h3 class="d2 sc-h">Order Book <em>Intelligence.</em></h3>
         <p class="lede">
-          This is the Book tab on NIFTY NOV FUT, recorded during market hours. The futures order book, 200
+          See the size waiting at every price, before price gets there. This is the Book tab on NIFTY NOV FUT, recorded during market hours. The futures order book, 200
           levels deep, is painted behind the candles, and the same book stands on the right as a live ladder.
           Every bright band is real size waiting at that price.
         </p>
@@ -141,16 +138,12 @@
           <p>Your stop goes behind real size, not in front of it. Your target stops short of the next wall, not at a
           round number. Before a breakout, you can see whether anything is waiting to slow it down.</p>
         </div>
+        <div class="sc-more btns"><a class="tlink" href="#watch-heat">Heatmap Vision</a><a class="tlink" href="#watch-fp">Candle Deep Analysis</a></div>
       </div>
     </article>
 
     <!-- ── REC 02 · HEATMAP VISION ─────────────────────────────── -->
-    <article class="sc" id="watch-heat" style="--sc:#ff8c2a;--sc2:#4c7dff">
-      <header class="sc-head">
-        <div class="sc-k"><span class="sc-tag">REC 02</span> Live market &middot; liquidity heatmap</div>
-        <h3 class="d2 sc-h">Heatmap <em>Vision.</em></h3>
-        <p class="sc-sub">See where the big pending orders are waiting, and plan your trade around them.</p>
-      </header>
+    <article class="sc wide" id="watch-heat" style="--sc:#ff8c2a;--sc2:#4c7dff">
       <figure class="sc-media">
         <div class="sc-float">
           <div class="sc-frame" data-px="golden" style="--nw:1920;--nh:1080">
@@ -166,8 +159,10 @@
         <figcaption class="sc-cap"><b>Real recording</b> &middot; NIFTY NOV FUT, 1m &middot; two hours of the recorded order book</figcaption>
       </figure>
       <div class="sc-copy">
+        <div class="sc-k"><span class="sc-tag">REC 02</span> Live market &middot; liquidity heatmap</div>
+        <h3 class="d2 sc-h">Heatmap <em>Vision.</em></h3>
         <p class="lede">
-          The lines you see across the chart are pending orders resting in the futures order book. The colour of
+          See where the big pending orders are waiting, and plan your trade around them. The lines you see across the chart are pending orders resting in the futures order book. The colour of
           a line is its heat: the hotter the colour, the more orders are waiting at that price. Blue is ordinary
           size, while orange and red mark heavy concentrations of pending orders.
         </p>
@@ -187,29 +182,12 @@
     </article>
 
     <!-- ── REC 03 · WHO IS REALLY IN CONTROL ───────────────────── -->
-    <article class="sc" id="watch-flow" style="--sc:#22d3a6;--sc2:#4c7dff">
-      <header class="sc-head">
+    <article class="sc tall flip" id="watch-flow" style="--sc:#22d3a6;--sc2:#4c7dff">
+      <div class="sc-copy">
         <div class="sc-k"><span class="sc-tag">REC 03</span> Live market &middot; option flow</div>
         <h3 class="d2 sc-h">Who is really <em>in control.</em></h3>
-        <p class="sc-sub">Buyer and seller strength across the CALL and PUT option chains, read for you in one card.</p>
-      </header>
-      <figure class="sc-media">
-        <div class="sc-float">
-          <div class="sc-frame" data-px style="--nw:372;--nh:858">
-            <video data-src="/media/optionflow.mp4" poster="/media/optionflow-poster.webp" muted loop playsinline preload="none"
-                   aria-label="Screen recording: the Option flow card for NIFTY showing who controls the CALL and PUT option chains, with the Strength, Premium and OI tabs"></video>
-            <span class="sc-rec"><span class="rec"></span>REC 03 &middot; LIVE MARKET</span>
-            <span class="sc-prog"><i></i></span>
-          </div>
-          <span class="sc-chip p-tr" style="--cc:#22d3a6;--z:-20;--bd:8s"><i></i><span>CALL buyers strong<small>option chain favours buying</small></span></span>
-          <span class="sc-chip p-l" style="--cc:#f23645;--z:22;--bd:9.5s;--bdl:-4s"><i></i><span>PUT sellers in control<small>buying puts is risky here</small></span></span>
-          <span class="sc-chip p-r opt" style="--cc:#4c7dff;--z:-16;--bd:7s;--bdl:-2s"><i></i><span>Strength &middot; Premium &middot; OI<small>three views of the session</small></span></span>
-        </div>
-        <figcaption class="sc-cap"><b>Real recording</b> &middot; Option flow card &middot; NIFTY, 23 Nov expiry</figcaption>
-      </figure>
-      <div class="sc-copy">
         <p class="lede">
-          This card shows who is controlling the CALL and PUT option chains: the buyers or the sellers. The
+          Buyer and seller strength across the CALL and PUT option chains, read for you in one card. This card shows who is controlling the CALL and PUT option chains: the buyers or the sellers. The
           information is derived from almost every active strike on both sides of the chain, and it refreshes
           every 30 seconds during market hours for any expiry you choose.
         </p>
@@ -226,15 +204,24 @@
           that is in control, and stay out when it is not.</p>
         </div>
       </div>
+      <figure class="sc-media">
+        <div class="sc-float">
+          <div class="sc-frame" data-px style="--nw:372;--nh:858">
+            <video data-src="/media/optionflow.mp4" poster="/media/optionflow-poster.webp" muted loop playsinline preload="none"
+                   aria-label="Screen recording: the Option flow card for NIFTY showing who controls the CALL and PUT option chains, with the Strength, Premium and OI tabs"></video>
+            <span class="sc-rec"><span class="rec"></span>REC 03 &middot; LIVE MARKET</span>
+            <span class="sc-prog"><i></i></span>
+          </div>
+          <span class="sc-chip p-tr" style="--cc:#22d3a6;--z:-20;--bd:8s"><i></i><span>CALL buyers strong<small>option chain favours buying</small></span></span>
+          <span class="sc-chip p-l" style="--cc:#f23645;--z:22;--bd:9.5s;--bdl:-4s"><i></i><span>PUT sellers in control<small>buying puts is risky here</small></span></span>
+          <span class="sc-chip p-r opt" style="--cc:#4c7dff;--z:-16;--bd:7s;--bdl:-2s"><i></i><span>Strength &middot; Premium &middot; OI<small>three views of the session</small></span></span>
+        </div>
+        <figcaption class="sc-cap"><b>Real recording</b> &middot; Option flow card &middot; NIFTY, 23 Nov expiry</figcaption>
+      </figure>
     </article>
 
     <!-- ── REC 04 · CANDLE DEEP ANALYSIS ───────────────────────── -->
-    <article class="sc" id="watch-fp" style="--sc:#22d3a6;--sc2:#f23645">
-      <header class="sc-head">
-        <div class="sc-k"><span class="sc-tag">REC 04</span> Live market &middot; footprint</div>
-        <h3 class="d2 sc-h">Candle <em>Deep Analysis.</em></h3>
-        <p class="sc-sub">Zoom into any candle and see the futures volume traded at every price inside it.</p>
-      </header>
+    <article class="sc wide" id="watch-fp" style="--sc:#22d3a6;--sc2:#f23645">
       <figure class="sc-media">
         <div class="sc-float">
           <div class="sc-frame" data-px="golden" style="--nw:1920;--nh:1080">
@@ -250,6 +237,8 @@
         <figcaption class="sc-cap"><b>Real recording</b> &middot; NIFTY NOV FUT, candles opened up to show their traded volume</figcaption>
       </figure>
       <div class="sc-copy">
+        <div class="sc-k"><span class="sc-tag">REC 04</span> Live market &middot; footprint</div>
+        <h3 class="d2 sc-h">Candle <em>Deep Analysis.</em></h3>
         <p class="lede">
           Zoom into a candle and it opens up to show the volume traded at each price inside it. The volume comes
           from the futures market, which gives far more accurate data than the index. Under every candle you see
@@ -271,28 +260,12 @@
     </article>
 
     <!-- ── SHOT 05 · DAILY BIAS ────────────────────────────────── -->
-    <article class="sc" id="watch-bias" style="--sc:#8b5cf6;--sc2:#22d3a6">
-      <header class="sc-head">
+    <article class="sc tall" id="watch-bias" style="--sc:#8b5cf6;--sc2:#22d3a6">
+      <div class="sc-copy">
         <div class="sc-k"><span class="sc-tag">SHOT 05</span> Overview tab &middot; technical bias</div>
         <h3 class="d2 sc-h">Daily <em>Bias.</em></h3>
-        <p class="sc-sub">Twelve checks, one clear answer: is the chart bullish or bearish today?</p>
-      </header>
-      <figure class="sc-media">
-        <div class="sc-float">
-          <div class="sc-frame" data-px style="--nw:363;--nh:548">
-            <img src="/media/bias.png" width="363" height="548" loading="lazy" decoding="async"
-                 alt="The Technical bias card: a gauge reading Strong Bullish, uptrend, conviction 64%, trending, score +9 of 14, with a checklist of twelve indicators and their values">
-            <span class="sc-rec shot">SHOT 05 &middot; FROM THE APP</span>
-          </div>
-          <span class="sc-chip p-tr" style="--cc:#22d3a6;--z:-20;--bd:8.6s"><i></i><span><span class="num">+9 / 14</span><small>bias score</small></span></span>
-          <span class="sc-chip p-l" style="--cc:#8b5cf6;--z:20;--bd:9.8s;--bdl:-3s"><i></i><span>Strong Bullish<small>uptrend &middot; conviction 64%</small></span></span>
-          <span class="sc-chip p-r opt" style="--cc:#f23645;--z:-14;--bd:7.2s;--bdl:-5s"><i></i><span>MACD disagrees<small>hist &minus;1.86</small></span></span>
-        </div>
-        <figcaption class="sc-cap"><b>Screenshot</b> &middot; the bias card in the Overview tab</figcaption>
-      </figure>
-      <div class="sc-copy">
         <p class="lede">
-          The needle shows at a glance whether the chart is bullish or bearish. It never relies on a single
+          Twelve checks, one clear answer: is the chart bullish or bearish today? The needle shows at a glance whether the chart is bullish or bearish. It never relies on a single
           indicator: the result is built from twelve checks, weighted the way an experienced trader would weigh
           them. In this screenshot it reads <b>Strong Bullish</b>: uptrend, 64% conviction, score +9 of 14.
         </p>
@@ -309,18 +282,26 @@
           before the order goes in, not after.</p>
         </div>
       </div>
+      <figure class="sc-media">
+        <div class="sc-float">
+          <div class="sc-frame" data-px style="--nw:363;--nh:548">
+            <img src="/media/bias.png" width="363" height="548" loading="lazy" decoding="async"
+                 alt="The Technical bias card: a gauge reading Strong Bullish, uptrend, conviction 64%, trending, score +9 of 14, with a checklist of twelve indicators and their values">
+            <span class="sc-rec shot">SHOT 05 &middot; FROM THE APP</span>
+          </div>
+          <span class="sc-chip p-tr" style="--cc:#22d3a6;--z:-20;--bd:8.6s"><i></i><span><span class="num">+9 / 14</span><small>bias score</small></span></span>
+          <span class="sc-chip p-l" style="--cc:#8b5cf6;--z:20;--bd:9.8s;--bdl:-3s"><i></i><span>Strong Bullish<small>uptrend &middot; conviction 64%</small></span></span>
+          <span class="sc-chip p-r opt" style="--cc:#f23645;--z:-14;--bd:7.2s;--bdl:-5s"><i></i><span>MACD disagrees<small>hist &minus;1.86</small></span></span>
+        </div>
+        <figcaption class="sc-cap"><b>Screenshot</b> &middot; the bias card in the Overview tab</figcaption>
+      </figure>
     </article>
 
     <!-- ── SHOT 06 · GOLDEN VOLUME PROFILE (two screens, slider) ── -->
-    <article class="sc" id="watch-gvp" style="--sc:#ffb74d;--sc2:#ff8c2a">
-      <header class="sc-head">
-        <div class="sc-k"><span class="sc-tag">SHOT 06</span> Mode &middot; two screens</div>
-        <h3 class="d2 sc-h">Golden <em>Volume Profile.</em></h3>
-        <p class="sc-sub">Yesterday&rsquo;s volume becomes today&rsquo;s map.</p>
-      </header>
+    <article class="sc tall" id="watch-gvp" style="--sc:#ffb74d;--sc2:#ff8c2a">
       <figure class="sc-media">
         <div class="sc-float">
-          <div class="sc-frame" data-px="golden" data-slides style="--nw:1920;--nh:1032">
+          <div class="sc-frame" data-px data-slides style="--nw:1920;--nh:1032">
             <div class="sl-track">
               <img class="on" src="/media/gvp-sessions.png" width="1920" height="1032" loading="lazy" decoding="async"
                    data-cap="1 / 2 &middot; a week of NIFTY sessions, 11&ndash;18 Nov"
@@ -341,8 +322,10 @@
         <figcaption class="sc-cap"><b>Screenshots</b> &middot; <span data-slide-cap>1 / 2 &middot; a week of NIFTY sessions, 11&ndash;18 Nov</span></figcaption>
       </figure>
       <div class="sc-copy">
+        <div class="sc-k"><span class="sc-tag">SHOT 06</span> Mode &middot; two screens</div>
+        <h3 class="d2 sc-h">Golden <em>Volume Profile.</em></h3>
         <p class="lede">
-          Apply the golden volume profile to the previous day or to the previous expiry week, and plan the next
+          Yesterday&rsquo;s volume becomes today&rsquo;s map. Apply the golden volume profile to the previous day or to the previous expiry week, and plan the next
           day or the next week before the market opens. The profile shows where volume was traded, and that tells
           you how price is likely to behave when it returns to those levels.
         </p>
@@ -362,12 +345,7 @@
     </article>
 
     <!-- ── REC 07 · OPTION CHAIN DEEP ANALYSIS ─────────────────── -->
-    <article class="sc" id="watch-chain" style="--sc:#4c7dff;--sc2:#8b5cf6">
-      <header class="sc-head">
-        <div class="sc-k"><span class="sc-tag">REC 07</span> Live market &middot; option chain &middot; Alt+O</div>
-        <h3 class="d2 sc-h">Option Chain <em>Deep Analysis.</em></h3>
-        <p class="sc-sub">Not the usual list of premiums: the whole chain, already analysed for you.</p>
-      </header>
+    <article class="sc wide" id="watch-chain" style="--sc:#4c7dff;--sc2:#8b5cf6">
       <figure class="sc-media">
         <div class="sc-float">
           <div class="sc-frame" data-px="golden" style="--nw:1920;--nh:1080">
@@ -383,6 +361,8 @@
         <figcaption class="sc-cap"><b>Real recording</b> &middot; NIFTY option chain &middot; 23 Nov 2026 expiry</figcaption>
       </figure>
       <div class="sc-copy">
+        <div class="sc-k"><span class="sc-tag">REC 07</span> Live market &middot; option chain &middot; Alt+O</div>
+        <h3 class="d2 sc-h">Option Chain <em>Deep Analysis.</em></h3>
         <p class="lede">
           This is not a normal option chain view of premiums. A large amount of extracted data sits on one
           screen and refreshes every five seconds: buildup, open interest, key levels, volatility and more, with
@@ -405,28 +385,12 @@
     </article>
 
     <!-- ── SHOT 08 · SMART MONEY CONCEPT ───────────────────────── -->
-    <article class="sc" id="watch-smc" style="--sc:#f23645;--sc2:#38bdf8">
-      <header class="sc-head">
+    <article class="sc tall" id="watch-smc" style="--sc:#f23645;--sc2:#38bdf8">
+      <div class="sc-copy">
         <div class="sc-k"><span class="sc-tag">SHOT 08</span> Mode &middot; smart money</div>
         <h3 class="d2 sc-h">Smart Money <em>Concept.</em></h3>
-        <p class="sc-sub">Every SMC level marked for you, and confirmed by multiple analyses, not a single signal.</p>
-      </header>
-      <figure class="sc-media">
-        <div class="sc-float">
-          <div class="sc-frame" data-px="golden" style="--nw:1920;--nh:1080">
-            <img src="/media/smc.png" width="1920" height="1080" loading="lazy" decoding="async"
-                 alt="NIFTY one-minute chart in smart money mode: BOS and CHoCH lines, HH HL LH LL swing labels, supply and demand order blocks, fair value gaps with fill percentage, stop pools with star scores, sweeps and stop hunts, and a short entry with stop and two targets">
-            <span class="sc-rec shot">SHOT 08 &middot; FROM THE APP</span>
-          </div>
-          <span class="sc-chip p-tr" style="--cc:#38bdf8;--z:-22;--bd:8.4s"><i></i><span>STOPS &#9650; 25,476.95<small>&#9733; 38 &middot; 33%</small></span></span>
-          <span class="sc-chip p-l" style="--cc:#f23645;--z:20;--bd:9.6s;--bdl:-4s"><i></i><span>Short entry 25,416&ndash;25,418<small>SL 25,421.77</small></span></span>
-          <span class="sc-chip p-br opt" style="--cc:#22d3a6;--z:-16;--bd:7.4s;--bdl:-2s"><i></i><span>T2 17.8R<small>T1 25,383.43 &middot; 7.6R</small></span></span>
-        </div>
-        <figcaption class="sc-cap"><b>Screenshot</b> &middot; NIFTY 1m &middot; smart money mode</figcaption>
-      </figure>
-      <div class="sc-copy">
         <p class="lede">
-          Every trader who marks smart money levels by hand has the same doubts. Is the order block I marked
+          Every SMC level marked for you, and confirmed by multiple analyses, not a single signal. Every trader who marks smart money levels by hand has the same doubts. Is the order block I marked
           right or wrong? Is this FVG real, and how much of it is already filled? Has this order block been
           tested? EIMC marks every smart money indicator for you, and confirms each one with multiple analyses
           instead of a single piece of information.
@@ -444,18 +408,26 @@
           marking up a chart before the open is done before you even look at it.</p>
         </div>
       </div>
+      <figure class="sc-media">
+        <div class="sc-float">
+          <div class="sc-frame" data-px style="--nw:1920;--nh:1080">
+            <img src="/media/smc.png" width="1920" height="1080" loading="lazy" decoding="async"
+                 alt="NIFTY one-minute chart in smart money mode: BOS and CHoCH lines, HH HL LH LL swing labels, supply and demand order blocks, fair value gaps with fill percentage, stop pools with star scores, sweeps and stop hunts, and a short entry with stop and two targets">
+            <span class="sc-rec shot">SHOT 08 &middot; FROM THE APP</span>
+          </div>
+          <span class="sc-chip p-tr" style="--cc:#38bdf8;--z:-22;--bd:8.4s"><i></i><span>STOPS &#9650; 25,476.95<small>&#9733; 38 &middot; 33%</small></span></span>
+          <span class="sc-chip p-l" style="--cc:#f23645;--z:20;--bd:9.6s;--bdl:-4s"><i></i><span>Short entry 25,416&ndash;25,418<small>SL 25,421.77</small></span></span>
+          <span class="sc-chip p-br opt" style="--cc:#22d3a6;--z:-16;--bd:7.4s;--bdl:-2s"><i></i><span>T2 17.8R<small>T1 25,383.43 &middot; 7.6R</small></span></span>
+        </div>
+        <figcaption class="sc-cap"><b>Screenshot</b> &middot; NIFTY 1m &middot; smart money mode</figcaption>
+      </figure>
     </article>
 
     <!-- ── SHOT 09 · INDICATORS ────────────────────────────────── -->
-    <article class="sc" id="watch-ind" style="--sc:#8b5cf6;--sc2:#4c7dff">
-      <header class="sc-head">
-        <div class="sc-k"><span class="sc-tag">SHOT 09</span> Indicators &amp; overlays</div>
-        <h3 class="d2 sc-h"><em>Indicators.</em></h3>
-        <p class="sc-sub">Every classic indicator built in, in your colours and at your opacity.</p>
-      </header>
+    <article class="sc tall" id="watch-ind" style="--sc:#8b5cf6;--sc2:#4c7dff">
       <figure class="sc-media">
         <div class="sc-float">
-          <div class="sc-frame" data-px="golden" style="--nw:1920;--nh:1080">
+          <div class="sc-frame" data-px style="--nw:1920;--nh:1080">
             <img src="/media/indicators.png" width="1920" height="1080" loading="lazy" decoding="async"
                  alt="The Indicators and overlays dialog with grouped switches, and a colour picker open showing a hex value, a palette and an opacity slider">
             <span class="sc-rec shot">SHOT 09 &middot; FROM THE APP</span>
@@ -466,8 +438,10 @@
         <figcaption class="sc-cap"><b>Screenshot</b> &middot; Indicators &amp; overlays dialog</figcaption>
       </figure>
       <div class="sc-copy">
+        <div class="sc-k"><span class="sc-tag">SHOT 09</span> Indicators &amp; overlays</div>
+        <h3 class="d2 sc-h"><em>Indicators.</em></h3>
         <p class="lede">
-          All the indicators traders rely on are built in and neatly grouped, and each one says in a line what
+          Every classic indicator is built in and neatly grouped, and each one says in a line what
           it draws. Change the colour and opacity of any of them, and your settings are remembered.
         </p>
         <ul class="sc-pts">
@@ -477,31 +451,21 @@
           <li style="--i:3"><i>04</i><div><b>MACD and ADX / DMI</b><span>Momentum and the strength of the trend.</span></div></li>
           <li style="--i:4"><i>05</i><div><b>Bollinger Bands, CPR, pivots and Camarilla</b><span>Volatility and the classic intraday levels.</span></div></li>
         </ul>
+        <div class="sc-why">
+          <span>How it helps you</span>
+          <p>A busy chart is only useful if you can read it. Turn on exactly what your strategy uses, colour it
+          so it stands apart from the candles, and switch the rest off in a click.</p>
+        </div>
       </div>
     </article>
 
     <!-- ── SHOT 10 · REPLAY MODE ───────────────────────────────── -->
-    <article class="sc" id="watch-replay" style="--sc:#38bdf8;--sc2:#8b5cf6">
-      <header class="sc-head">
+    <article class="sc tall" id="watch-replay" style="--sc:#38bdf8;--sc2:#8b5cf6">
+      <div class="sc-copy">
         <div class="sc-k"><span class="sc-tag">SHOT 10</span> Bar replay &middot; Alt+P</div>
         <h3 class="d2 sc-h">Replay <em>Mode.</em></h3>
-        <p class="sc-sub">Practise on real market history, without knowing what comes next.</p>
-      </header>
-      <figure class="sc-media">
-        <div class="sc-float">
-          <div class="sc-frame" data-px="golden" style="--nw:1920;--nh:1080">
-            <img src="/media/replay.png" width="1920" height="1080" loading="lazy" decoding="async"
-                 alt="Bar replay on a NIFTY one-minute chart: a dashed line at Tue 17 Nov 26 14:32 with the note that this candle and everything after it stay hidden until played, and a bar at the bottom reading Choose where the replay starts with Random, Date and Cancel">
-            <span class="sc-rec shot">SHOT 10 &middot; FROM THE APP</span>
-          </div>
-          <span class="sc-chip p-tr" style="--cc:#38bdf8;--z:-20;--bd:8.4s"><i></i><span>Replay from 14:32<small>Tue 17 Nov &rsquo;26</small></span></span>
-          <span class="sc-chip p-l" style="--cc:#8b5cf6;--z:22;--bd:9.2s;--bdl:-4s"><i></i><span>Random &middot; Date<small>or click any candle</small></span></span>
-        </div>
-        <figcaption class="sc-cap"><b>Screenshot</b> &middot; choosing where a replay starts &middot; NIFTY 1m</figcaption>
-      </figure>
-      <div class="sc-copy">
         <p class="lede">
-          Pick any moment in the past and the chart rewinds to it. Everything after that candle is hidden, and the
+          Practise on real market history, without knowing what comes next. Pick any moment in the past and the chart rewinds to it. Everything after that candle is hidden, and the
           market plays forward candle by candle, exactly as it did live. It is the fastest way to build screen time
           and test a strategy without risking money.
         </p>
@@ -518,6 +482,18 @@
           market with a strategy you have already tested.</p>
         </div>
       </div>
+      <figure class="sc-media">
+        <div class="sc-float">
+          <div class="sc-frame" data-px style="--nw:1920;--nh:1080">
+            <img src="/media/replay.png" width="1920" height="1080" loading="lazy" decoding="async"
+                 alt="Bar replay on a NIFTY one-minute chart: a dashed line at Tue 17 Nov 26 14:32 with the note that this candle and everything after it stay hidden until played, and a bar at the bottom reading Choose where the replay starts with Random, Date and Cancel">
+            <span class="sc-rec shot">SHOT 10 &middot; FROM THE APP</span>
+          </div>
+          <span class="sc-chip p-tr" style="--cc:#38bdf8;--z:-20;--bd:8.4s"><i></i><span>Replay from 14:32<small>Tue 17 Nov &rsquo;26</small></span></span>
+          <span class="sc-chip p-l" style="--cc:#8b5cf6;--z:22;--bd:9.2s;--bdl:-4s"><i></i><span>Random &middot; Date<small>or click any candle</small></span></span>
+        </div>
+        <figcaption class="sc-cap"><b>Screenshot</b> &middot; choosing where a replay starts &middot; NIFTY 1m</figcaption>
+      </figure>
     </article>
   </div>
 </section>
