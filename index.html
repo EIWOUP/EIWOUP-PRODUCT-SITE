@@ -5,13 +5,13 @@
 <script>try{document.documentElement.style.setProperty("--dpr",String(devicePixelRatio||1));if(localStorage.getItem("eimc.theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <script>try{if(localStorage.getItem("eimc.session")||sessionStorage.getItem("eimc.session"))document.documentElement.classList.add("signed-in")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EIMC Terminal — the NIFTY 50 order book that does not exist anywhere else</title>
-<meta name="description" content="NIFTY 50 has no order book, so every depth tool refuses to draw on it. EIMC records the near-month future's 200-level book every second and shifts it onto the index — with footprint, a liquidity heatmap, a TradingView-exact volume profile, scored stop pools and the full NSE option chain. Live data included, no broker account needed. Pro costs about 23 NIFTY points a month.">
+<title>EIMC Terminal — Everything Is Mathematical Calculation</title>
+<meta name="description" content="EIMC — Everything Is Mathematical Calculation. Price moves where buy and sell orders meet. EIMC Terminal shows you where the orders are waiting, who is in control and where the chart is likely to go next: liquidity heatmap, candle deep analysis, option chain strength, golden volume profile and smart money concepts. Live market data included, no broker account needed.">
 <meta name="theme-color" content="#f3f5f9">
 <link rel="canonical" href="https://eimc.vercel.app/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="EIMC Terminal — NIFTY 50 has no order book. We built it one.">
-<meta property="og:description" content="200-level depth recorded every second and shifted onto the index itself. Order flow, liquidity heatmap, volume profile, scored stop pools and the full NSE option chain — live data included, no broker account needed.">
+<meta property="og:title" content="EIMC Terminal — Everything Is Mathematical Calculation">
+<meta property="og:description" content="See the orders behind every candle: where buyers and sellers are waiting, who is in control, and where the chart is likely to go next. Live market data included, no broker account needed.">
 <meta property="og:image" content="/assets/eimc.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2215%22%20fill%3D%22%23141821%22%2F%3E%3Cpath%20d%3D%22M13%2041%20L24%2045%20L31%2038%20L41%2018%20L55%2012%22%20fill%3D%22none%22%20stroke%3D%22%23f5c842%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2255%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
@@ -138,12 +138,13 @@
     </div>
 
     <div class="hx-side">
-      <span class="pill"><span class="dot live"></span> NSE &middot; BSE &middot; MCX &mdash; EIMC-DATA</span>
-      <h1 class="d1">NIFTY 50 has no order book.<br><em>We built it one.</em></h1>
+      <span class="pill"><span class="dot live"></span> E &middot; I &middot; M &middot; C &mdash; the meaning behind the name</span>
+      <h1 class="d1">Everything Is<br><em>Mathematical Calculation.</em></h1>
       <p class="lede-lg">
-        Which is why the low that stopped you out looked like a breakdown, and the level that
-        capped the rally looked like nothing at all. There was a <b>wall</b> there. You just had
-        no instrument that could show it to you.
+        Every candle on your chart is the result of <b>buy orders meeting sell orders</b>. The market is a
+        matching machine that connects buyers and sellers, and price always travels towards the place where
+        the most orders are waiting. EIMC Terminal shows you where those orders are, how they are being
+        absorbed, and where the chart is most likely to go next.
       </p>
       <div class="btns">
         <a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1 day of Pro, free <span class="arw">&rarr;</span></a>
@@ -158,10 +159,10 @@
 
   <div class="wrap hx-more">
     <p class="lede">
-      EIMC records the near-month future&rsquo;s <b>200-level order book once a second</b> and shifts it
-      onto the index itself &mdash; with footprint and delta, a liquidity heatmap, a TradingView-exact
-      volume profile, scored stop pools and the full NSE option chain. Live data included: no broker
-      account, no daily token, on your own machine.
+      Built for Indian traders: EIMC reads the <b>futures order book every second</b> and lines it up with
+      your chart, together with the liquidity heatmap, volume inside every candle, option chain strength,
+      the golden volume profile and smart money concepts. Live market data is included, with no broker
+      account needed.
     </p>
     <a class="hv-watch" href="features.html#watch"><span class="pl"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M5 3.2v9.6c0 .5.5.8.9.5l7.4-4.8c.4-.3.4-.8 0-1.1L5.9 2.7c-.4-.3-.9 0-.9.5z"/></svg></span>Watch the order book, option flow and bias in motion</a>
   </div>
@@ -204,42 +205,46 @@
   </div>
 </div>
 
+<!-- ═════════════════════════════════════════ HOW THE MARKET MOVES ═══ -->
+<section class="band" id="how">
+  <div class="wrap narrow">
+    <div class="kicker"><b>How the market really moves</b></div>
+    <h2 class="d2 mb32">The chart follows the orders. <em>EIMC shows you the orders.</em></h2>
+    <div class="steps">
+      <div class="step"><div><h4>Orders wait in the book</h4><p>At every moment, buyers are waiting below the price and sellers are waiting above it. Some prices hold only a few orders; others hold large positions from big participants.</p></div></div>
+      <div class="step"><div><h4>The exchange matches them</h4><p>The exchange is a matching machine. A trade happens only when a buyer and a seller agree on a price, and every candle you see is the record of those matches.</p></div></div>
+      <div class="step"><div><h4>Price moves when one side runs out</h4><p>Price is drawn towards the zones where the most orders are waiting. When it gets there, those orders are either absorbed and price moves on, or they hold and price turns. That is where the next move is decided.</p></div></div>
+      <div class="step"><div><h4>EIMC puts it all on your screen</h4><p>Where the heavy orders are resting, how they are being consumed, which side controls the option chain, and where volume built up in the previous session. Every number is calculated from real market data, so you can plan your trade before you take it.</p></div></div>
+    </div>
+  </div>
+</section>
+
 <!-- ═══════════════════════════════════════════════ FOUNDER'S NOTE ═══ -->
 <section class="band">
   <div class="wrap narrow">
     <div class="fnote">
-      <div class="q">I built this because I kept getting stopped out at the exact low, and
-        <em>no chart in India would tell me why.</em></div>
+      <div class="q">I built EIMC because I wanted to see what really moves the market,
+        <em>not just the candles it leaves behind.</em></div>
       <div class="body">
         <p>
-          Every order-flow platform worth having is built for CME futures. Point one at NIFTY 50 and it
-          declines to draw &mdash; correctly, because an index has no order book and no volume. So the most
-          traded index in the world by contract count is also the one you are least able to see into, and
-          the answer from the tooling market was that this is simply how it is.
+          Behind every candle there are real people placing real orders. Buyers wait at one price, sellers
+          at another, and the exchange matches them one trade at a time. Price moves only when one side is
+          used up. Once I understood that, the chart stopped looking random. Everything is mathematical
+          calculation.
         </p>
         <p>
-          It is not. EIMC-DATA exposes a 200-level depth feed on the near-month future. Nobody stores it, so
-          EIMC stores it &mdash; once a second, from 09:00, whether the app is open or not &mdash; and
-          shifts it onto the index by the basis. That one decision is most of why this product exists, and
-          it is the reason the heatmap and the walls can appear on a chart that, strictly speaking, has no
-          liquidity of its own.
+          EIMC Terminal is how I put that view on your screen. It records the futures order book every second
+          and shows where the heavy orders are resting, how they are being absorbed, which side controls the
+          option chain and where volume built up the day before. Every screen is designed to help you plan
+          the trade before you take it, not explain it afterwards.
         </p>
         <p>
-          The rest follows from not wanting to be lied to. The volume profile is checked row by row against
-          a real TradingView screenshot. Bar replay is proven blind to the future by a test that corrupts
-          every future candle and demands a byte-identical payload. The DQRS hit rates are measured on your
-          symbol, stop-first, because a number I chose would be worthless. <b>Where I could write a test
-          instead of a claim, I wrote the test.</b>
-        </p>
-        <p>
-          It is new, and I would rather you did not take my word for any of it. The free tier is the whole
-          interface with no account and no expiry, and the Pro trial takes no card. Run it against demo
-          data tonight, then point it at the market for a day. If it does not show you something your
-          current chart could not, it has failed and it costs you nothing.
+          Start with the free version on demo data, then try a full day of Pro on the live market, with no card
+          needed. <b>Once you see the orders behind the price, you will not want to trade without them.</b>
         </p>
         <div class="sig">
           <b>The developer, EIMC Terminal</b>
-          <span data-app-version>v1.25.218.94</span> &middot; Built on EIMC-DATA &middot; Chart engine: Lightweight Charts &copy; TradingView
+          <span data-app-version>v1.25.218.94</span> &middot; Live market data by EIMC-DATA
         </div>
       </div>
     </div>
@@ -250,10 +255,10 @@
 <section class="close-band track">
   <div class="wrap">
     <span class="pill red"><span class="dot"></span> Founding price &mdash; first 500 licences</span>
-    <h2 class="d2 mt24">Everything is written on <em>unfolded paper.</em></h2>
+    <h2 class="d2 mt24">See the orders <em>behind every candle.</em></h2>
     <p class="lede">
-      One day of full Pro on live data, no card. Or download the free tier and run every mode on demo
-      data for as long as you like. Windows 10 or 11, 64-bit, per-user install, no administrator rights.
+      One day of full Pro on live market data, no card needed. Or download the free version and explore every
+      mode on demo data for as long as you like. Windows 10 or 11, 64-bit.
     </p>
     <div class="btns">
       <a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1 day of Pro, free <span class="arw">&rarr;</span></a>

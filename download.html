@@ -6,11 +6,11 @@
 <script>try{if(localStorage.getItem("eimc.session")||sessionStorage.getItem("eimc.session"))document.documentElement.classList.add("signed-in")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Download — install and sign in | EIMC Terminal</title>
-<meta name="description" content="Download EIMC Terminal for Windows 10 and 11, 64-bit. Per-user install, no administrator rights, WebView2 bundled. Then sign in with your EIMC account: live market data comes with Pro, with no broker account or daily token.">
+<meta name="description" content="Download EIMC Terminal for Windows 10 and 11, 64-bit, and sign in with your EIMC account: live market data comes with Pro, with no broker account or daily token.">
 <meta name="theme-color" content="#f3f5f9">
 <link rel="canonical" href="https://eimc.vercel.app/download.html">
 <meta property="og:title" content="Download EIMC Terminal">
-<meta property="og:description" content="Download EIMC Terminal for Windows 10 and 11, 64-bit. Per-user install, no administrator rights, WebView2 bundled. Then sign in with your EIMC account: live market data comes with Pro, with no broker account or daily token.">
+<meta property="og:description" content="Download EIMC Terminal for Windows 10 and 11, 64-bit, and sign in with your EIMC account: live market data comes with Pro, with no broker account or daily token.">
 <meta property="og:image" content="/assets/eimc.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2215%22%20fill%3D%22%23141821%22%2F%3E%3Cpath%20d%3D%22M13%2041%20L24%2045%20L31%2038%20L41%2018%20L55%2012%22%20fill%3D%22none%22%20stroke%3D%22%23f5c842%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2255%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="/static/vendor/fonts.css">
@@ -88,87 +88,55 @@
   <div class="wrap">
     <div class="kicker plain">Download</div>
     <h1 class="d1">EIMC Terminal <em>for Windows.</em></h1>
-    <p class="lede">
-      One installer. Per-user, so it needs no administrator rights and raises no UAC prompt. The Microsoft
-      Edge WebView2 runtime ships inside it and installs silently only if your machine does not already
-      have it.
-    </p>
     <div class="btns mt32">
       <a class="btn btn-lg btn-fill" id="dl" href="#" aria-disabled="true">Download for Windows</a>
       <a class="btn btn-lg" href="features.html">See what it does first</a>
     </div>
     <p class="hero-meta" id="dl-meta">
-      Free forever on demo data &nbsp;&middot;&nbsp; Windows 10 / 11, 64-bit &nbsp;&middot;&nbsp;
-      your data stays in <code class="src">%LOCALAPPDATA%\EIMC</code>
+      Free forever on demo data &nbsp;&middot;&nbsp; Windows 10 / 11, 64-bit
     </p>
     <div class="note mt24" id="dl-check" hidden></div>
   </div>
 </section>
 
-<section class="band" id="install">
-  <div class="wrap">
-    <div class="row wide-left">
-      <div class="row-copy">
-        <div class="kicker"><span class="n">01</span> <b>Install</b></div>
-        <h2 class="d2 mb32">What the installer does.</h2>
-        <div class="steps">
-          <div class="step"><div><h4>Runs without administrator rights</h4><p>A per-user install on purpose. No UAC prompt &mdash; and, the reason that matters later, an auto-updater can replace the files without elevation.</p></div></div>
-          <div class="step"><div><h4>Installs WebView2 only if it is missing</h4><p>EIMC runs in a native Microsoft Edge WebView2 window. The installer carries the evergreen bootstrapper and runs it silently when the runtime is not already present.</p></div></div>
-          <div class="step"><div><h4>Creates shortcuts, offers a desktop icon</h4><p>Start-menu entry always; the desktop shortcut is a tick-box during setup.</p></div></div>
-          <div class="step"><div><h4>Never writes inside the install folder</h4><p>Your charts, drawings, recordings and sign-in live in <code class="src">%LOCALAPPDATA%\EIMC</code> and are left alone by both install and uninstall. Override with <code class="src">EIMC_DATA_DIR</code>.</p></div></div>
-        </div>
-      </div>
-      <div class="row-media">
-        <div class="note warn">
-          <b>A SmartScreen warning is possible.</b> Until the code-signing certificate is in place, Windows
-          may show &ldquo;Windows protected your PC&rdquo; for a new publisher. Choose
-          <b>More info &#8594; Run anyway</b>. Both the app and the installer get signed once the
-          certificate is in hand.
-        </div>
-        <div class="note mt24">
-          <b>Uninstalling.</b> Settings &#8594; Apps &#8594; EIMC Terminal, or the Start-menu uninstaller.
-          It removes the program and the WebView2 cache beside it, and leaves
-          <code class="src">%LOCALAPPDATA%\EIMC</code> untouched &mdash; so reinstalling later brings your
-          layout, drawings and recordings back with it.
-        </div>
-        <div class="note mt24">
-          <b>Check the download.</b> The SHA-256 above is the installer's fingerprint. In PowerShell,
-          <code class="src">Get-FileHash .\EIMC-Setup-*.exe</code> must print the same value; if it does not,
-          do not run the file and tell us.
-        </div>
-      </div>
+<section class="band" id="versions">
+  <div class="wrap narrow">
+    <div class="kicker"><span class="n">01</span> <b>Versions</b></div>
+    <h2 class="d2 mb32">Active versions.</h2>
+    <p class="lede">These versions of EIMC Terminal are active and can be used right now:</p>
+    <div class="ver-list mt24" id="ver-list">
+      <span class="ver-chip"><b>v1.25.218.94</b><i>Latest</i></span>
+      <span class="ver-chip"><b>v1.25.218.93</b><i>Supported</i></span>
+    </div>
+    <div class="note warn mt32" id="ver-old">
+      <b>Using an older version?</b> Any version lower than <b data-ver-min>v1.25.218.93</b> is outdated and
+      will no longer connect. Download the latest version above and install it over your current one: your
+      charts, drawings and settings are kept.
+    </div>
+    <div class="note gold mt24">
+      <b>Thank you for your support.</b> We continuously improve EIMC Terminal based on your reviews and
+      suggestions, and every update brings new features and refinements. Keep your terminal up to date to get
+      the best experience.
     </div>
   </div>
 </section>
 
 <section class="band band-alt" id="signin">
+  <span id="install" aria-hidden="true"></span>
   <span id="eimc-data" aria-hidden="true"></span>
-  <div class="wrap">
-    <div class="row wide-left">
-      <div class="row-copy">
-        <div class="kicker"><span class="n">02</span> <b>Sign in</b></div>
-        <h2 class="d2 mb32">Sign in once. That is the whole setup.</h2>
-        <p class="lede mb32">No broker account, no API subscription, no token to paste each morning. EIMC brings the live market to the terminal itself.</p>
-        <div class="steps">
-          <div class="step"><div><h4>Make an EIMC account</h4><p><a class="tlink" href="signup.html">Sign up</a> with your email and mobile number. Every new account gets a 1-day Pro trial, no card needed.</p></div></div>
-          <div class="step"><div><h4>Open the terminal and sign in</h4><p>Use your <b>client ID or email</b> and your <b>password</b>. The terminal stays signed in on that PC, so you do this once.</p></div></div>
-          <div class="step"><div><h4>The market is live</h4><p>On Pro (or the trial), NSE, BSE and MCX data streams in by itself. On Free, every mode runs on demo data.</p></div></div>
-        </div>
-      </div>
-      <div class="row-media">
-        <div class="note">
-          <b>Your plan follows you.</b> Subscribe, renew or cancel on this website; the terminal picks the change
-          up within the hour, or at once when you restart it.
-        </div>
-        <div class="note mt24">
-          <b>PCs.</b> Your plan works on a set number of PCs at a time. Moving to a new PC? Remove the old one under
-          <a class="tlink" href="account.html#devices">Account &rarr; Licence &amp; devices</a>, then sign in on the new one.
-        </div>
-        <div class="note mt24">
-          <b>We never ask for a broker login.</b> EIMC will never ask for a broker password,
-          OTP or access token. Anyone who does is not us.
-        </div>
-      </div>
+  <div class="wrap narrow">
+    <div class="kicker"><span class="n">02</span> <b>Install &amp; sign in</b></div>
+    <h2 class="d2 mb32">Ready in two minutes.</h2>
+    <div class="steps">
+      <div class="step"><div><h4>Download and run the installer</h4><p>Open the downloaded file and follow the steps. If Windows shows &ldquo;Windows protected your PC&rdquo;, click <b>More info &rarr; Run anyway</b>.</p></div></div>
+      <div class="step"><div><h4>Create your account</h4><p><a class="tlink" href="signup.html">Sign up</a> with your email and mobile number. Every new account gets a 1-day Pro trial, no card needed.</p></div></div>
+      <div class="step"><div><h4>Sign in to the terminal</h4><p>Open EIMC Terminal and sign in with your <b>client ID or email</b> and your <b>password</b>. It stays signed in on that PC.</p></div></div>
+      <div class="step"><div><h4>Start trading smarter</h4><p>On Pro or the trial, the live market streams in automatically. On Free, every mode runs on demo data.</p></div></div>
+    </div>
+    <div class="note mt32">
+      <b>One active device per account.</b> Moving to a new PC? Remove the old one under
+      <a class="tlink" href="account.html#devices">Account &rarr; Licence &amp; devices</a>, then sign in on the new one.
+      EIMC will never ask for a broker password, OTP or access token.
     </div>
   </div>
 </section>
@@ -211,23 +179,13 @@
     <div class="kicker"><span class="n">04</span> <b>Requirements</b></div>
     <h2 class="d2 mb32">System requirements.</h2>
     <div class="specs">
-      <div class="r"><div class="k">Operating system</div><div class="v">Windows 10 or 11, 64-bit (x64-compatible)</div></div>
-      <div class="r"><div class="k">Runtime</div><div class="v">Microsoft Edge WebView2 &mdash; bundled, installed silently only if missing</div></div>
-      <div class="r"><div class="k">Privileges</div><div class="v">None. Per-user install, no UAC prompt.</div></div>
-      <div class="r"><div class="k">Display</div><div class="v">Opens maximised; window default 1600 &times; 950, minimum 1100 &times; 700</div></div>
+      <div class="r"><div class="k">Operating system</div><div class="v">Windows 10 or 11, 64-bit</div></div>
+      <div class="r"><div class="k">Display</div><div class="v">1100 &times; 700 or larger; a Full HD screen is recommended</div></div>
+      <div class="r"><div class="k">Internet</div><div class="v">A stable connection for live market data</div></div>
       <div class="r"><div class="k">Account</div><div class="v">A free EIMC account to sign in &middot; Pro (or the trial) for live market data &middot; no broker account needed</div></div>
+      <div class="r"><div class="k">Devices</div><div class="v">One active PC per account</div></div>
       <div class="r"><div class="k">Markets</div><div class="v">NSE &middot; BSE &middot; MCX</div></div>
-      <div class="r"><div class="k">Data location</div><div class="v"><code class="src">%LOCALAPPDATA%\EIMC</code>, or wherever <code class="src">EIMC_DATA_DIR</code> points</div></div>
-      <div class="r"><div class="k">Network</div><div class="v">The local server refuses any request whose Host or Origin header is not its own</div></div>
     </div>
-  </div>
-</section>
-
-<section class="close-band">
-  <div class="wrap">
-    <h2 class="d2">One day of Pro, free.</h2>
-    <p class="lede">Install the free version first if you like — the trial will still be there when you want the live market.</p>
-    <div class="btns"><a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1-day Pro trial</a><a class="btn btn-lg" href="pricing.html">Compare the plans</a></div>
   </div>
 </section>
 
@@ -289,7 +247,7 @@
 <script type="module" src="/js/boot.js"></script>
 <script type="module" src="/js/site.js"></script>
 <script type="module">
-  // The installer, its version and its SHA-256 come from EIMC-Admin → Releases & access (the release
+  // The installer and its version come from EIMC-Admin → Releases & access (the release
   // marked latest), through /api/app/status: publishing a release there updates this page.
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('dl'), meta = document.getElementById('dl-meta'), check = document.getElementById('dl-check');
@@ -306,11 +264,15 @@
       if (v.sizeBytes) bits.push(`${(v.sizeBytes / 1048576).toFixed(0)} MB`);
       bits.push('Windows 10 / 11, 64-bit', 'free forever on demo data');
       meta.innerHTML = bits.join(' &nbsp;&middot;&nbsp; ');
-      if (v.sha256 || v.notes) {
+      if (v.notes) {
         check.hidden = false;
-        check.innerHTML = [v.notes ? `<b>What is new in ${esc(v.latest)}.</b> ${esc(v.notes)}` : '',
-          v.sha256 ? `<div class="${v.notes ? 'mt16' : ''}"><b>SHA-256</b> <code class="src" style="word-break:break-all">${esc(v.sha256)}</code></div>` : ''].join('');
+        check.innerHTML = `<b>What is new in ${esc(v.latest)}.</b> ${esc(v.notes)}`;
       }
+      // the active versions: the latest, and the oldest one still allowed to connect
+      const vs = [[v.latest, 'Latest']];
+      if (v.minSupported && v.minSupported !== v.latest) vs.push([v.minSupported, 'Oldest supported']);
+      document.getElementById('ver-list').innerHTML = vs.map(([n, t]) => `<span class="ver-chip"><b>v${esc(String(n).replace(/^v/, ''))}</b><i>${t}</i></span>`).join('');
+      document.querySelectorAll('[data-ver-min]').forEach(n => { n.textContent = 'v' + String(v.minSupported || v.latest).replace(/^v/, ''); });
     } else {
       off('Download coming soon');
       meta.innerHTML = 'The installer is being prepared. <a class="tlink" href="signup.html">Make your account</a> now, and write to <a class="tlink" href="mailto:support@eimc.app">support@eimc.app</a> for early access.';

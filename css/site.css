@@ -980,10 +980,14 @@ html.signed-in .nav-cta .btn-gold { display: none; }        /* they already subs
   border: 1px solid var(--line); background: rgb(var(--tint) / .035); transition: background .18s, border-color .18s;
 }
 .acct-btn:hover, .acct.open .acct-btn { background: rgb(var(--acc) / .1); border-color: rgb(var(--acc-hi) / .45); }
+/* the initials avatar: brand gold, dark initials, a thin ring that lifts it
+   off either theme */
 .acct-av {
-  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
-  font: 700 11.5px/1 var(--sans); letter-spacing: .04em; color: #f5f8ff;
-  background: var(--metal); box-shadow: inset 0 1px 0 rgb(var(--hl) / .4);
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%;
+  font: 800 11.5px/1 var(--sans); letter-spacing: .03em; color: #1b1405; text-transform: uppercase;
+  background: linear-gradient(140deg, #ffe08a 0%, #f5c842 42%, #e0952a 100%);
+  box-shadow: 0 0 0 2px rgb(var(--g1)), 0 0 0 3.5px rgba(245,200,66,.55), 0 6px 16px -6px rgba(224,149,42,.65),
+              inset 0 1px 0 rgba(255,255,255,.55);
 }
 .acct-plan { font: 700 10px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hi); }
 .acct-btn > svg { width: 12px; height: 12px; color: var(--smoke); transition: transform .2s var(--ease); }
@@ -998,7 +1002,7 @@ html.signed-in .nav-cta .btn-gold { display: none; }        /* they already subs
 .acct-who { display: flex; align-items: center; gap: 11px; padding: 10px 10px 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line-2); }
 .acct-who .acct-av { width: 36px; height: 36px; font-size: 13px; }
 .acct-who b { display: block; font: 700 14px/1.2 var(--sans); color: var(--bone); }
-.acct-who span { display: block; margin-top: 3px; font: 400 11.5px/1 var(--font-num); color: var(--ash); }
+.acct-who span:not(.acct-av) { display: block; margin-top: 3px; font: 400 11.5px/1 var(--font-num); color: var(--ash); }
 .acct-pop a, .acct-pop button {
   display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 10px; border-radius: 9px;
   font: 400 13.5px/1 var(--sans); color: var(--bone-2); text-align: left; transition: background .15s, color .15s;

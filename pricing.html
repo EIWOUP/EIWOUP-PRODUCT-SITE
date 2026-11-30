@@ -84,16 +84,9 @@
 
 <main>
 
-<section class="phead">
+<section class="phead phead-sm">
   <div class="wrap">
-    <div class="kicker plain">Pricing</div>
-    <h1 class="d1">Everything for professional analysis, <em>in one subscription.</em></h1>
-    <p class="lede">
-      The free tier is not a crippled demo &mdash; it is the whole terminal, every mode and every indicator,
-      running on generated data with no card and no expiry. What a paid plan buys is the live market:
-      real NSE, BSE and MCX data streamed to the terminal by EIMC, with no broker account to open and no
-      token to paste, and the analysis that only means something against it.
-    </p>
+    <h1 class="d2">Simple pricing. <em>Everything included.</em></h1>
   </div>
 </section>
 
@@ -115,6 +108,19 @@
       <div><b>The free tier never expires</b><p>If you walk away you keep the whole interface on demo data. Nothing is deleted and nothing nags.</p></div>
       <div><b>Launch price</b><p>Pro is &#8377;<span data-price="pro">299</span> a month for our first customers instead of the regular &#8377;<span data-price="pro-list">499</span>. Cancel any time.</p></div>
       <div><b>Market data included</b><p>No broker account, no separate data subscription, no token to renew each morning. Sign in and the market is live.</p></div>
+    </div>
+
+    <div class="note gold mt48" id="one-device" role="note">
+      <p><b>One active device per account.</b> Every subscription can be used on one PC at a time. If you
+      sign in on a new PC, the old one must be removed first.</p>
+      <p class="mt16"><b>Moving to another PC?</b> Remove the old one in a few clicks:</p>
+      <ol class="dev-steps">
+        <li><a class="tlink" href="login.html">Log in</a> to your account on this website.</li>
+        <li>Open <a class="tlink" href="account.html#devices">Account &rarr; Licence &amp; devices</a>.</li>
+        <li>Under <b>Signed-in PCs</b>, click <b>Remove</b> next to the old PC.</li>
+        <li>Open EIMC Terminal on the new PC and sign in with your client ID or email and password.</li>
+      </ol>
+      <p class="mt16">Still have the old PC with you? Signing out inside the terminal on that PC frees its place as well.</p>
     </div>
   </div>
 </section>
@@ -163,21 +169,25 @@
         <p>The trial grants everything and is limited by time rather than by features. When it ends you are
         not locked out of the app &mdash; you drop back to the free tier and can keep using the whole
         interface on demo data, or pick a plan. Nothing you saved is deleted; your charts, drawings and
-        recordings stay in <code class="src">%LOCALAPPDATA%\EIMC</code>.</p>
+        recordings stay on your PC.</p>
       </details>
       <details>
         <summary>Is this good for NIFTY 50 specifically?</summary>
-        <p>That is what it was built around. An index has no order book and no volume, so most depth tools
-        simply refuse to draw on NIFTY. EIMC records the near-month future&rsquo;s 200-level book and shifts
-        it onto the index chart by the basis, and its levels engine derives every line from swings, sweeps
-        and session boundaries rather than from volume &mdash; so it works identically on NIFTY 50 and
-        SENSEX. The DQRS setup rules were chosen for intraday index trading, and the volume profile was
-        verified against an EIMC-DATA TradingView chart of NIFTY 50.</p>
+        <p>Yes, NIFTY 50 is what it was built around. EIMC reads the liquidity of the NIFTY futures, where
+        institutional and algorithmic orders are placed, and lines it up with the chart you trade. The option
+        flow, option chain analysis, golden volume profile and smart money levels all work on NIFTY 50 and
+        SENSEX.</p>
       </details>
       <details>
         <summary>Why is Pro &#8377;<span data-price="pro">299</span> and not &#8377;<span data-price="pro-list">499</span>?</summary>
         <p>&#8377;<span data-price="pro">299</span> a month is a launch price for our first customers. The regular price of Pro is &#8377;<span data-price="pro-list">499</span>
         a month. Either way Pro includes every feature &mdash; there are no higher tiers to upgrade to.</p>
+      </details>
+      <details>
+        <summary>On how many PCs can I use one subscription?</summary>
+        <p>One. Each account has one active device at a time. To switch to another PC, remove the old one under
+        <a class="tlink" href="account.html#devices">Account &rarr; Licence &amp; devices</a> (or sign out in the
+        terminal on the old PC), then sign in on the new one.</p>
       </details>
       <details>
         <summary>Can I cancel?</summary>
@@ -188,8 +198,7 @@
         <summary>How do I pay, and is it safe?</summary>
         <p>By UPI, arranged on WhatsApp with EIMC (+91 91048 44881): tap Subscribe, send the ready-made
         message, and we reply with the UPI details. Your account is verified and Pro switched on within
-        24 hours of your payment; renew each month the same way. EIMC never asks for your UPI PIN or an OTP. The terminal keeps its sign-in in the <b>Windows Credential Manager</b>, and its
-        local server refuses any request whose Host or Origin header is not its own.</p>
+        24 hours of your payment; renew each month the same way. EIMC never asks for your UPI PIN or an OTP, and your sign-in is stored securely on your PC.</p>
       </details>
       <details>
         <summary>Is this investment advice?</summary>

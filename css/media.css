@@ -236,19 +236,19 @@ body.booting .hx-in { animation-play-state: paused; }
 .sc-band > .wrap { position: relative; z-index: 1; }
 .sc-intro { max-width: 820px; }
 
+/* every block reads top to bottom: the section title, then the picture,
+   then the explanation under it */
 .sc {
   --sc: #4c7dff; --sc2: #38bdf8;
-  position: relative;
-  display: grid; grid-template-columns: .8fr 1.2fr; gap: 64px; align-items: start;
+  position: relative; display: block;
   margin-top: 150px;
 }
 .sc.sc-first { margin-top: 96px; }
-/* a full-bleed frame is wider than the column on purpose; it must not
-   widen the grid track and push the copy off the page */
 .sc > * { min-width: 0; }
-.sc.flip .sc-copy { order: 2; }
-.sc.tall { grid-template-columns: 1.1fr .9fr; gap: 76px; align-items: center; }
-.sc.tall.flip { grid-template-columns: .9fr 1.1fr; }
+.sc-head { max-width: 920px; margin: 0 auto 6px; text-align: center; }
+.sc-head .sc-k { justify-content: center; }
+.sc-head .sc-h { margin-bottom: 0; }
+.sc-head .sc-sub { margin: 16px auto 0; max-width: 720px; font-size: 16.5px; line-height: 1.6; color: var(--smoke); }
 
 /* ── copy ──────────────────────────────────────────────────────── */
 .sc-k {
@@ -326,6 +326,9 @@ body.booting .hx-in { animation-play-state: paused; }
   position: relative; z-index: 1;
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 14px;
 }
+/* the picture always on a row of its own, centred; the labels beneath it */
+.sc-float::before { content: ""; order: 1; flex-basis: 100%; height: 0; }
+.sc-float > .sc-chip { order: 2; }
 .sc-frame {
   position: relative; isolation: isolate; border-radius: 12px;
   background: #0a0e15;
@@ -388,17 +391,14 @@ body.booting .hx-in { animation-play-state: paused; }
 .sc .sc-pts li { opacity: 0; transform: translateX(-12px); transition: opacity .7s var(--ease), transform .7s var(--ease), background .3s var(--ease), border-color .3s var(--ease); transition-delay: calc(var(--i, 0) * 90ms + 250ms), calc(var(--i, 0) * 90ms + 250ms), 0s, 0s; }
 .sc.in .sc-pts li { opacity: 1; transform: none; }
 
-/* landscape media: the frame first, full width at 1:1; every word below it */
-.sc.wide { grid-template-columns: 1fr; gap: 40px; }
-.sc.wide .sc-media { width: 100%; }
-.sc.wide .sc-copy {
+/* the picture, centred at 1:1; the explanation below it in two columns */
+.sc-media { width: 100%; }
+.sc-copy {
   display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; align-items: start;
+  margin-top: 44px;
 }
-.sc.wide .sc-copy > * { grid-column: 1; }
-.sc.wide .sc-copy > .sc-pts { grid-column: 2; grid-row: 1 / span 6; margin-top: 0; }
-
-/* portrait media: centred in its column at 1:1 */
-.tall .sc-media { justify-self: center; width: 100%; }
+.sc-copy > * { grid-column: 1; }
+.sc-copy > .sc-pts { grid-column: 2; grid-row: 1 / span 6; margin-top: 0; }
 
 /* every loop sleeps while its block is off screen (js/media.js adds .live) */
 .sc:not(.live) .sc-frame::before, .sc:not(.live) .sc-chip, .sc:not(.live) .sc-media::before,
@@ -422,11 +422,8 @@ body.booting .hx-in { animation-play-state: paused; }
   .hx-split { grid-template-columns: 1fr; gap: 48px; }
   .launch { grid-template-columns: 1fr 1fr; }
   .launch-cd { grid-column: 1 / -1; }
-  .sc, .sc.flip, .sc.tall, .sc.tall.flip { grid-template-columns: 1fr; gap: 56px; }
-  .sc.flip .sc-copy { order: 0; }
-  .tall .sc-copy { order: 2; }
-  .sc.wide .sc-copy { grid-template-columns: 1fr; }
-  .sc.wide .sc-copy > .sc-pts { grid-column: 1; grid-row: auto; margin-top: 30px; }
+  .sc-copy { grid-template-columns: 1fr; }
+  .sc-copy > .sc-pts { grid-column: 1; grid-row: auto; margin-top: 30px; }
 }
 @media (max-width: 880px) {
   .hx { padding: 92px 0 56px; }

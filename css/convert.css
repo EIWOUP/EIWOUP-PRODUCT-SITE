@@ -467,3 +467,15 @@ tr.st-sum .st-p b { font-size: 1.25rem; color: var(--bone); letter-spacing: -.03
   .ses-i { opacity: 1; transform: none; }
   .xr-col { transition: none; }
 }
+
+/* pricing: one compact title line, and the move-to-another-PC steps */
+.phead.phead-sm { padding: 128px 0 8px; }
+.phead.phead-sm .d2 { max-width: none; margin: 0; }
+.dev-steps { margin: 12px 0 0 20px; display: grid; gap: 6px; list-style: decimal; }
+.dev-steps li { padding-left: 4px; font-size: 14px; line-height: 1.6; color: var(--bone-2); }
+
+/* download: the active versions */
+.ver-list { display: flex; flex-wrap: wrap; gap: 12px; }
+.ver-chip { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); }
+.ver-chip b { font: 500 14px/1 var(--font-num); color: var(--bone); }
+.ver-chip i { font: 700 10px/1 var(--sans); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-hi); }
