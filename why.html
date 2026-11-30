@@ -5,12 +5,12 @@
 <script>try{document.documentElement.style.setProperty("--dpr",String(devicePixelRatio||1));if(localStorage.getItem("eimc.theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <script>try{if(localStorage.getItem("eimc.session")||sessionStorage.getItem("eimc.session"))document.documentElement.classList.add("signed-in")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Why EIMC — every claim on this site, and how to check it</title>
-<meta name="description" content="Why a NIFTY 50 order book did not exist until now, what Bookmap and ATAS cost and why neither covers NSE, the test that backs each claim on this site, and an honest list of what EIMC will not promise you.">
+<title>Why EIMC — see what really moves the market | EIMC Terminal</title>
+<meta name="description" content="Why traders choose EIMC Terminal: the futures order book recorded every second and lined up with your chart, how it compares with the alternatives, everything inside the terminal, and who it is built for.">
 <meta name="theme-color" content="#f3f5f9">
 <link rel="canonical" href="https://eimc.vercel.app/why.html">
-<meta property="og:title" content="Why EIMC — every claim, and how to check it">
-<meta property="og:description" content="What the alternatives cost, why none of them covers NIFTY 50, and the test file behind each number on this site.">
+<meta property="og:title" content="Why EIMC — see what really moves the market">
+<meta property="og:description" content="See the orders behind every candle. How EIMC Terminal compares with the alternatives, and who it is built for.">
 <meta property="og:image" content="/assets/eimc.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2215%22%20fill%3D%22%23141821%22%2F%3E%3Cpath%20d%3D%22M13%2041%20L24%2045%20L31%2038%20L41%2018%20L55%2012%22%20fill%3D%22none%22%20stroke%3D%22%23f5c842%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2255%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="/static/vendor/fonts.css">
@@ -88,67 +88,61 @@
 <section class="phead track">
   <div class="wrap">
     <div class="kicker plain">Why EIMC</div>
-    <h1 class="d1">Every claim on this site, <em>and how to check it.</em></h1>
+    <h1 class="d1">Built to show you <em>what really moves the market.</em></h1>
     <p class="lede">
-      Trading software is sold on assertions, which is why nobody believes any of it. This page is the
-      opposite document: what the alternatives actually cost, why none of them covers NIFTY 50, the test
-      file behind each number we quote, and a list of the things EIMC deliberately will not promise you.
+      Most charts show you where price has been. EIMC Terminal shows you why it moved: the orders waiting at
+      every price, which side controls the option chain, and where volume was built. This page explains what
+      makes EIMC different, how it compares with the alternatives, and who it is built for.
     </p>
     <div class="btns mt32">
       <a class="btn btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1 day of Pro, free <span class="arw">&rarr;</span></a>
-      <a class="btn" href="#claims">Jump to the claim table</a>
+      <a class="btn" href="#alternatives">Compare the alternatives</a>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════════ THE THESIS ═══ -->
+<!-- ═════════════════════════════════════════════════════ THE IDEA ═══ -->
 <section class="band grid-tex">
   <div class="wrap">
-    <div class="kicker"><span class="n">01</span> <b>The thesis</b></div>
-    <h2 class="d2">An index is the hardest thing to see into, <em>and the most traded.</em></h2>
+    <div class="kicker"><span class="n">01</span> <b>The idea</b></div>
+    <h2 class="d2">Read the futures. <em>Trade with confidence.</em></h2>
     <div class="row mt48">
       <div class="row-copy">
         <p class="lede">
-          NIFTY 50 is a calculated number. It does not trade, so it has no order book, no volume and no
-          tape. Everything an order-flow platform is built to read simply does not exist on it.
+          Price moves where buy and sell orders meet. To understand a move, you need to see those orders,
+          and the place to see them is the futures market.
         </p>
         <p>
-          That is not a gap in the software market, it is a property of the instrument &mdash; which is why
-          every serious depth tool declines to draw on an index rather than faking it. The honest
-          consequence is that the instrument carrying the most intraday risk in India is the one its
-          traders can see into least.
+          The NIFTY 50 index is calculated from the prices of its fifty stocks. The real buying and selling
+          on NIFTY, including most algorithmic and institutional orders, happens in <b>NIFTY futures</b>. That
+          is where the liquidity is, and that is what moves the chart.
         </p>
         <p>
-          There is a way round it, and it is specific rather than clever: the <b>near-month future</b> does
-          trade, it does have a 200-level book, and it tracks the index by a basis you can measure. Record
-          that book and shift it by the basis and you have a liquidity picture for the index itself.
+          EIMC records the futures order book <b>200 levels deep, every second</b>, and lines it up with the
+          chart you trade. You see the heavy orders waiting above and below the price, how they are absorbed
+          as price arrives, and which side is in control, at the exact levels you are watching.
         </p>
         <p>
-          EIMC-DATA exposes the 200-level feed. EIMC-DATA does not <b>store</b> it &mdash; there is no order-book
-          history API, anywhere. So the recording has to be yours, running on your machine, from before the
-          open. That is the part of EIMC you could not reproduce with a script over your existing charts,
-          and it is the reason the product exists.
+          Recording starts before the market opens on every trading day, and the last five sessions are
+          kept, so you can scroll back and study exactly how yesterday&rsquo;s levels were defended or broken.
         </p>
       </div>
       <div class="row-media">
         <div class="claim">
           <div>
             <span class="n">200</span>
-            <h3>Levels, not five</h3>
-            <p>The deepest feed EIMC-DATA offers, with automatic fallback to 20 then 5 if a socket is taken.
-               Bookmap&rsquo;s Indian route topped out at five.</p>
+            <h3>Levels of the order book</h3>
+            <p>The full depth of the futures book, not just the best five prices most platforms show.</p>
           </div>
           <div>
             <span class="n">1<i>s</i></span>
-            <h3>From 09:00, app or no app</h3>
-            <p>Fifteen minutes before the open, every market day, whether a browser is pointed at it or
-               not. Nothing else records this.</p>
+            <h3>Recorded every second</h3>
+            <p>From 09:00, fifteen minutes before the open, on every market day.</p>
           </div>
           <div>
             <span class="n">5</span>
             <h3>Sessions you can scroll back through</h3>
-            <p>A week of second-by-second book on disk. Tuesday&rsquo;s wall is still there on Friday, with
-               the tape that ate it.</p>
+            <p>A week of second-by-second order book history. Tuesday&rsquo;s wall is still there on Friday.</p>
           </div>
         </div>
       </div>
@@ -157,163 +151,86 @@
 </section>
 
 <!-- ════════════════════════════════════════════════════ THE RIVALS ═══ -->
-<section class="band band-alt">
+<section class="band band-alt" id="alternatives">
   <div class="wrap">
     <div class="kicker"><span class="n">02</span> <b>The alternatives</b></div>
-    <h2 class="d2">What they cost, <em>and what they do here.</em></h2>
+    <h2 class="d2">What they cost, <em>and what they do for Indian markets.</em></h2>
     <p class="lede mt24 mb48">
-      Read off each vendor&rsquo;s own pricing page, converted at a rate that rounds in their favour. The
-      third column is the one that decides it.
+      Prices are taken from each vendor&rsquo;s own pricing page and converted at a rate that rounds in their
+      favour. The last column is the one that matters most for a NIFTY trader.
     </p>
     <div data-ui="rivals"></div>
 
-    <h3 class="d3 mt64 mb24">Or you assemble it yourself</h3>
+    <h3 class="d3 mt64 mb24">Or build it yourself from separate tools</h3>
     <p class="lede mb48">
-      The stack a trader who wanted all of this would have to subscribe to &mdash; and the last two rows,
-      which no amount of money buys in India.
+      The subscriptions a trader would need to put all of this together, and the last two rows, which are not
+      available anywhere else in India.
     </p>
     <div data-ui="stack"></div>
   </div>
 </section>
 
-<!-- ═════════════════════════════════════════════════ CLAIM TABLE ═══ -->
-<section class="band" id="claims">
+<!-- ═══════════════════════════════════════════════ ONE TERMINAL ═══ -->
+<section class="band" id="inside">
   <div class="wrap">
-    <div class="kicker"><span class="n">03</span> <b>The claim table</b></div>
-    <h2 class="d2">Each number, <em>and the thing that proves it.</em></h2>
+    <div class="kicker"><span class="n">03</span> <b>Inside the terminal</b></div>
+    <h2 class="d2">Everything you need, <em>in one window.</em></h2>
     <p class="lede mt24 mb48">
-      Where a claim could be written as a test instead of a sentence, it was written as a test. These run
-      on the build, and the file is named so you can ask about any one of them specifically.
+      Each tool answers one question a trader asks every day. Together they give you a complete picture of
+      the market before you place a trade.
     </p>
-    <div class="tw">
-      <table class="t">
-        <thead><tr><th>What we claim</th><th>How it is established</th><th>Where</th></tr></thead>
-        <tbody>
-          <tr>
-            <td class="cap"><b>The volume profile is TradingView&rsquo;s, not an approximation of it</b></td>
-            <td>Matched row by row against an EIMC-DATA TradingView screenshot of NIFTY 50 on 19 Oct 2026 &mdash;
-                every row within <b>0.6 px</b>, the same POC row and the same value-area edge, under
-                TradingView&rsquo;s documented row and value-area rules.</td>
-            <td><code class="src">tests/test_volprofile.py</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>Bar replay cannot see the future</b></td>
-            <td>Roughly <b>1,090 checks</b>. Every candle and tick after the replay clock is corrupted, and
-                the test demands the chart payload and the MTF table come back
-                <b>byte-identical</b>. Covers indicators, structure, zones, levels, ORB, the trade plan and
-                higher-timeframe zones.</td>
-            <td><code class="src">tests/test_replay.py</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>The fast analysis path did not change any answers</b></td>
-            <td><b>1,365</b> equivalence comparisons proving the optimised code returns exactly what the
-                original algorithms did.</td>
-            <td><code class="src">tests/test_equivalence.py</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>DQRS hit rates are measured, not chosen</b></td>
-            <td>The rules fire where they should and the arithmetic holds &mdash; &minus;1R losses,
-                R-multiple wins, no stop under 0.5 ATR &mdash; and detection is byte-identical when every
-                candle after a cut is scrambled, so no setup is found using future data.</td>
-            <td><code class="src">tests/test_setups.py</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>A stop hunt is distinguished from a real break</b></td>
-            <td>The engine is run over hand-built price paths covering hunt versus break, zone depth, a live
-                raid, equal lows, mirrored highs and trade-plan protection.</td>
-            <td><code class="src">tests/test_stophunt.py</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>The browser and the server compute identical indicators</b></td>
-            <td>The engine exists twice &mdash; once for per-tick updates in the browser, once on the
-                server &mdash; and a parity fixture holds the two <b>bar for bar</b>. You can open the
-                comparison yourself.</td>
-            <td><code class="src">make_parity_fixture.py</code> &rarr; <code class="src">/static/dev/parity.html</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>Live candles match the exchange&rsquo;s own truth</b></td>
-            <td>A tick-replay harness checks candles built from ticks against the exchange&rsquo;s closed
-                candles, plus the REST merge rules, session handling, the opening range and anchored VWAP.</td>
-            <td><code class="src">/static/dev/live-sim.html</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>A missing import cannot silently break a handler</b></td>
-            <td>Every browser module is checked to import the helpers it calls &mdash; otherwise a handler
-                throws halfway and quietly stops doing the rest of its job.</td>
-            <td><code class="src">tests/test_imports.py</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>The performance figures are measured on this machine</b></td>
-            <td>Analysis, payload and JSON timings per timeframe, plus a live FPS meter on this website that
-                runs in your own browser before you download anything.</td>
-            <td><code class="src">tests/bench.py</code> &middot; <a class="tlink" style="display:inline" href="performance.html">performance page</a></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>Entitlements on this site match the ones the app checks</b></td>
-            <td>The eleven capability keys in the pricing table are the licence server&rsquo;s own, so the
-                page and the thing that unlocks features cannot drift apart. Entitlement is decided
-                server-side and signed into the token; the interface only reads back what was verified.</td>
-            <td><code class="src">license_server/plans.py</code></td>
-          </tr>
-          <tr>
-            <td class="cap"><b>The order book really is recorded while the app is shut</b></td>
-            <td>This one you verify by using it: close the browser, come back after the close, and scroll the
-                heatmap through the session you were not watching. Five sessions are kept.</td>
-            <td><code class="src">heatrec.py</code></td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="idx">
+      <div><span class="no">HEATMAP VISION</span><h3>Where are the big orders waiting?</h3><p>Pending orders painted on the chart by size, so you can keep your stop-loss away from heavy zones and see when liquidity is absorbed. <a class="tlink" href="features.html#watch-heat">See it</a></p></div>
+      <div><span class="no">OPTION FLOW</span><h3>Who is really in control?</h3><p>Buyer and seller strength across the CALL and PUT chains, so you trade on the side that is winning. <a class="tlink" href="features.html#watch-flow">See it</a></p></div>
+      <div><span class="no">CANDLE DEEP ANALYSIS</span><h3>What happened inside the candle?</h3><p>Futures volume at every price inside each candle, with delta, pain areas and low-volume gaps. <a class="tlink" href="features.html#watch-fp">See it</a></p></div>
+      <div><span class="no">DAILY BIAS</span><h3>Bullish or bearish today?</h3><p>Twelve checks across trend, structure, momentum and participation, combined into one clear needle. <a class="tlink" href="features.html#watch-bias">See it</a></p></div>
+      <div><span class="no">GOLDEN VOLUME PROFILE</span><h3>Where will price stall or run?</h3><p>The previous day&rsquo;s or expiry week&rsquo;s POC, HVN and LVN zones, ready on your chart before the open. <a class="tlink" href="features.html#watch-gvp">See it</a></p></div>
+      <div><span class="no">OPTION CHAIN</span><h3>What is the chain saying?</h3><p>Opening range, support, resistance, max pain and buildup on every strike, plus recording of several option charts at once. <a class="tlink" href="features.html#watch-chain">See it</a></p></div>
+      <div><span class="no">SMART MONEY CONCEPT</span><h3>Are my SMC levels right?</h3><p>Order blocks, FVGs, CHoCH, BOS and liquidity marked for you and confirmed by multiple analyses. <a class="tlink" href="features.html#watch-smc">See it</a></p></div>
+      <div><span class="no">INDICATORS</span><h3>The classics, your way</h3><p>RSI, VWAP, EMAs, Supertrend, MACD and more, in your own colours and opacity. <a class="tlink" href="features.html#watch-ind">See it</a></p></div>
+      <div><span class="no">REPLAY MODE</span><h3>Would my strategy have worked?</h3><p>Replay real market history candle by candle, with paper trading, at up to 1800&times; speed. <a class="tlink" href="features.html#watch-replay">See it</a></p></div>
     </div>
   </div>
 </section>
 
-<!-- ══════════════════════════════════════ WHAT WE WILL NOT CLAIM ═══ -->
+<!-- ══════════════════════════════════════ WHAT EIMC IS AND IS NOT ═══ -->
 <section class="band band-alt">
   <div class="wrap">
-    <div class="kicker"><span class="n">04</span> <b>The other list</b></div>
-    <h2 class="d2">What this will <em>not</em> do for you.</h2>
+    <div class="kicker"><span class="n">04</span> <b>Clear expectations</b></div>
+    <h2 class="d2">What EIMC is, <em>and what it is not.</em></h2>
     <p class="lede mt24 mb48">
-      A page of advantages with no limits on it is an advertisement. These are the things EIMC is asked for
-      and does not do, stated plainly so you can rule it out quickly if one of them matters.
+      We would rather you knew exactly what you are getting. EIMC is a professional analysis terminal. These
+      are the things it is sometimes asked for and does not do.
     </p>
     <div class="idx">
       <div>
-        <span class="no">NO SIGNALS</span><h3>It will not tell you what to buy</h3>
-        <p>There is no alert that says go long. EIMC measures what has happened and draws what is resting
-        in the book. The DQRS grades and hit rates are evidence about a rule&rsquo;s past behaviour on your
-        symbol, not a forecast of the next trade. Every decision stays yours, and trading involves a risk
-        of loss.</p>
+        <span class="no">ANALYSIS, NOT SIGNALS</span><h3>It does not tell you what to buy</h3>
+        <p>EIMC shows you the orders, the strength and the levels. The decision is always yours. There are no
+        buy or sell alerts to follow blindly, and trading always involves a risk of loss.</p>
       </div>
       <div>
-        <span class="no">NO PROFIT CLAIM</span><h3>It will not make you profitable</h3>
-        <p>We have no idea what your results will be and will not pretend otherwise. The arithmetic on the
-        pricing page is about the <b>cost</b> of the tool in points, not about returns. Nobody on this site
-        will show you an equity curve.</p>
+        <span class="no">NO PROFIT PROMISE</span><h3>It does not guarantee profits</h3>
+        <p>Better information leads to better decisions, but results depend on your strategy, discipline and
+        risk management. Nobody on this site will promise you returns.</p>
       </div>
       <div>
-        <span class="no">NO BACKTESTER</span><h3>It is not a strategy backtesting platform</h3>
-        <p>There is no scripting language and no portfolio-level backtest engine. The forward test exists
-        only to measure the five built-in DQRS rules. If you want to write and optimise your own
-        strategies, this is the wrong tool and something like a dedicated backtesting product is the right
-        one.</p>
+        <span class="no">NO LIVE ORDERS</span><h3>It does not place trades</h3>
+        <p>EIMC brings the live market to your screen and lets you paper trade in Replay Mode, but it sends no
+        orders to any broker. Trade with the broker you already use. EIMC never asks for a broker login.</p>
       </div>
       <div>
-        <span class="no">NO ORDERS</span><h3>It does not place trades</h3>
-        <p>EIMC is an analysis terminal. It brings the live market to your screen and practises with paper
-        trades, but it sends no orders to any broker. You trade wherever you already trade; EIMC never asks
-        for a broker login.</p>
+        <span class="no">BUILT-IN TOOLS</span><h3>It is not a coding platform</h3>
+        <p>There is no scripting language or portfolio backtester. Instead you get ready-made analysis tools and
+        Replay Mode to test your own strategy by hand, candle by candle.</p>
       </div>
       <div>
-        <span class="no">WINDOWS ONLY</span><h3>No macOS or Linux build today</h3>
-        <p>Windows 10 or 11, 64-bit. It is a per-user install with no administrator rights and no UAC
-        prompt, so it runs on a locked-down laptop &mdash; but if you are on a Mac, today the answer is no.</p>
+        <span class="no">WINDOWS</span><h3>Windows 10 and 11 only</h3>
+        <p>EIMC Terminal runs on Windows 10 or 11, 64-bit. There is no macOS or Linux version today.</p>
       </div>
       <div>
-        <span class="no">NO EQUITIES DEPTH</span><h3>Index depth is a reconstruction, and says so</h3>
-        <p>The NIFTY 50 heatmap is the near-month future&rsquo;s book shifted by the basis. That is the
-        honest description of it: it is the future&rsquo;s liquidity, mapped onto the index&rsquo;s price
-        axis, because the index has none of its own. Anyone claiming genuine index depth is selling you
-        the same reconstruction without mentioning it.</p>
+        <span class="no">ONE DEVICE</span><h3>One active PC per account</h3>
+        <p>Each subscription works on one PC at a time. Moving to a new PC takes a few clicks under
+        <a class="tlink" href="account.html#devices">Account &rarr; Licence &amp; devices</a>.</p>
       </div>
     </div>
   </div>
@@ -323,33 +240,33 @@
 <section class="band">
   <div class="wrap">
     <div class="kicker"><span class="n">05</span> <b>Fit</b></div>
-    <h2 class="d2 mb48">Worth it, and not worth it.</h2>
+    <h2 class="d2 mb48">Is EIMC right for you?</h2>
     <div class="row">
       <div>
-        <h3 class="mb16">This is built for you if</h3>
+        <h3 class="mb16">EIMC is built for you if</h3>
         <ul class="bul tick">
-          <li>You trade <b>NIFTY 50, BANKNIFTY or SENSEX intraday</b>, where the index is the instrument and depth has never been available</li>
-          <li>You have been stopped out at the exact low often enough to suspect it is not coincidence</li>
-          <li>You already read structure &mdash; BOS, order blocks, sweeps &mdash; and want the liquidity underneath it rather than more lines on top</li>
-          <li>You trade options and want to know <b>who is winning the chain</b>, not just what the open interest is</li>
-          <li>You want the live market without opening a broker account or pasting an API token every morning</li>
-          <li>You want to practise &mdash; bar replay at up to 1800&times; on history that provably cannot cheat</li>
+          <li>You trade <b>NIFTY 50, BANKNIFTY or SENSEX intraday</b> and want to see the orders behind the price</li>
+          <li>You want to know where the big orders are <b>before</b> you place your stop-loss</li>
+          <li>You use smart money concepts and want order blocks, FVGs and liquidity marked accurately for you</li>
+          <li>You trade options and want to know <b>who is winning the chain</b>, not just the open interest</li>
+          <li>You want live market data without opening a broker account or pasting a token every morning</li>
+          <li>You want to practise and test strategies on real market history with Replay Mode</li>
         </ul>
       </div>
       <div>
-        <h3 class="mb16">Buy something else if</h3>
+        <h3 class="mb16">Choose something else if</h3>
         <ul class="bul tick">
-          <li class="no">You invest positionally and look at a weekly chart twice a month &mdash; none of this will pay for itself</li>
-          <li class="no">You want automated signals or a bot to follow</li>
+          <li class="no">You invest long term and check a weekly chart a few times a month</li>
+          <li class="no">You want automated signals or a trading bot to follow</li>
           <li class="no">You need a scripting language and a portfolio backtester</li>
-          <li class="no">You are on macOS or Linux</li>
-          <li class="no">You want the terminal to place your orders for you: EIMC analyses, you trade at your broker</li>
-          <li class="no">You want US futures or crypto order flow &mdash; that is genuinely what <b>ATAS and Bookmap</b> are for, and they are better at it than we would be</li>
+          <li class="no">You use macOS or Linux</li>
+          <li class="no">You want the terminal to place orders for you: EIMC analyses, you trade at your broker</li>
+          <li class="no">You trade US futures or crypto, where tools such as <b>ATAS and Bookmap</b> are the better fit</li>
         </ul>
         <div class="note gold mt32">
-          <b>If you are unsure, the order of evaluation is free.</b> Download the free tier and run every
-          mode on demo data &mdash; no account, no card, no expiry. Then take the one-day Pro trial on
-          live data, which also takes no card. You reach a payment screen only after using it twice.
+          <b>Not sure yet? Try it for free.</b> Create a free account, download the terminal and explore every
+          mode on demo data, with no card and no expiry. Then take the one-day Pro trial on the live market,
+          which needs no card either.
         </div>
       </div>
     </div>
@@ -359,14 +276,14 @@
 <!-- ════════════════════════════════════════════════════════ CLOSE ═══ -->
 <section class="close-band track">
   <div class="wrap">
-    <h2 class="d2">Check it yourself. <em>That is the whole point.</em></h2>
+    <h2 class="d2">See the orders <em>behind every candle.</em></h2>
     <p class="lede">
-      One day of full Pro on live data, no card. Or the free tier for as long as you like, on demo data,
-      with every mode switched on.
+      One day of full Pro on live market data, no card needed. Or use the free version on demo data for as long
+      as you like, with every mode switched on.
     </p>
     <div class="btns">
       <a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1 day of Pro, free <span class="arw">&rarr;</span></a>
-      <a class="btn btn-lg btn-fill" href="download.html">Download the free tier</a>
+      <a class="btn btn-lg btn-fill" href="download.html">Download free</a>
     </div>
   </div>
 </section>

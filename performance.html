@@ -5,12 +5,12 @@
 <script>try{document.documentElement.style.setProperty("--dpr",String(devicePixelRatio||1));if(localStorage.getItem("eimc.theme")!=="dark")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <script>try{if(localStorage.getItem("eimc.session")||sessionStorage.getItem("eimc.session"))document.documentElement.classList.add("signed-in")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Performance — up to 144 FPS, and every figure behind it | EIMC Terminal</title>
-<meta name="description" content="Uncapped rendering, 200-level order books pushed every 0.25 s, liquidity recorded once a second, candles re-checked at 1 s, 6 s and 20 s, and a volume profile matched to TradingView within 0.6 px.">
+<title>Performance — up to 144 FPS | EIMC Terminal</title>
+<meta name="description" content="Up to 144 FPS with no frame cap, a 200-level order book refreshed every 0.25 s, liquidity recorded once a second and every candle checked against the exchange. Test it live on your own screen.">
 <meta name="theme-color" content="#f3f5f9">
 <link rel="canonical" href="https://eimc.vercel.app/performance.html">
 <meta property="og:title" content="EIMC Terminal — Performance">
-<meta property="og:description" content="Uncapped rendering, 200-level order books pushed every 0.25 s, liquidity recorded once a second, candles re-checked at 1 s, 6 s and 20 s, and a volume profile matched to TradingView within 0.6 px.">
+<meta property="og:description" content="Up to 144 FPS with no frame cap, a 200-level order book refreshed every 0.25 s, liquidity recorded once a second and every candle checked against the exchange. Test it live on your own screen.">
 <meta property="og:image" content="/assets/eimc.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2215%22%20fill%3D%22%23141821%22%2F%3E%3Cpath%20d%3D%22M13%2041%20L24%2045%20L31%2038%20L41%2018%20L55%2012%22%20fill%3D%22none%22%20stroke%3D%22%23f5c842%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2255%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="/static/vendor/fonts.css">
@@ -89,10 +89,9 @@
     <div class="kicker plain">Performance</div>
     <h1 class="d1">Up to 144 FPS.</h1>
     <p class="lede">
-      EIMC draws on canvas with an uncapped <code class="src">requestAnimationFrame</code> loop &mdash;
-      there is no artificial frame limit anywhere in the renderer, so it draws as fast as the display in
-      front of it can show. The meter below is not a graphic: it is measuring this browser, right now,
-      while the terminal&rsquo;s own mark animation runs beside it.
+      EIMC Terminal is built to stay smooth during the busiest minutes of the session. There is no artificial
+      frame limit: the chart draws as fast as your display can show it. The meter below is live, measuring
+      this browser on your screen right now.
     </p>
   </div>
 </section>
@@ -102,7 +101,7 @@
     <div class="fps">
       <div>
         <div class="fps-big">144<sup>FPS</sup></div>
-        <div class="fps-cap">Up to &middot; uncapped rAF</div>
+        <div class="fps-cap">Up to &middot; no frame cap</div>
         <div id="fps-mark" style="margin-top:24px"></div>
       </div>
       <div class="fps-live">
@@ -113,10 +112,9 @@
         </div>
         <canvas class="fps-cv" id="fps-cv"></canvas>
         <p class="fps-meta" id="fps-note">
-          The dashed line is your panel&rsquo;s own refresh rate. EIMC never caps below it &mdash; on a
-          60&nbsp;Hz screen you will read about 60, on a 144&nbsp;Hz screen about 144. The load being
-          measured is the real mark animation from <code class="src">static/js/mark.js</code>, running
-          unmodified.
+          The dashed line is your screen&rsquo;s own refresh rate. EIMC never limits itself below it: on a
+          60&nbsp;Hz screen you will see about 60, on a 144&nbsp;Hz screen about 144. The animation being
+          measured is the same one the terminal shows when it starts.
         </p>
       </div>
     </div>
@@ -125,55 +123,45 @@
 
 <section class="band">
   <div class="wrap">
-    <div class="kicker"><span class="n">01</span> <b>Rendering</b></div>
-    <h2 class="d2 mb48">Why it stays smooth under load.</h2>
+    <div class="kicker"><span class="n">01</span> <b>Speed</b></div>
+    <h2 class="d2 mb48">Smooth when the market is fast.</h2>
     <div class="idx">
-      <div><span class="no">WORKER</span><h3>The race runs off the main thread</h3><p>The boot animation is drawn in a Web Worker on an OffscreenCanvas, so its loop never waits on the app booting on the main thread &mdash; chart engine, fetches, JSON parsing. Without workers it falls back to running inline.</p></div>
-      <div><span class="no">GLOW</span><h3>No shadowBlur. No CSS filter.</h3><p>Glow is the commonest way to destroy a canvas frame budget. EIMC does it two cheap ways instead: a wide translucent stroke under a thin bright core, and pre-rendered radial-gradient sprites blitted with drawImage(). Nothing in the hot path re-rasterises.</p></div>
-      <div><span class="no">COMPOSITOR</span><h3>Transform-only motion</h3><p>The mark&rsquo;s flight into the top bar animates transform only, every keyframe carrying the same translate() scale() pair so the browser interpolates part by part instead of decomposing matrices.</p></div>
-      <div><span class="no">CACHE</span><h3>Gradients built once</h3><p>Radial gradients are rebuilt only on reset or resize, never per particle per frame. Alpha is set with globalAlpha rather than by rebuilding rgba() strings thousands of times a second.</p></div>
-      <div><span class="no">BATCH</span><h3>Draw calls batched</h3><p>Grid lines go into one beginPath() and one stroke() rather than one call per line. Candle wicks are one pass; bodies are two, one per direction.</p></div>
-      <div><span class="no">PRELOAD</span><h3>Modules fetched in parallel</h3><p>The app reaches 31 further modules, about 800&nbsp;KB, four round trips deep. Naming them as modulepreload lets the browser fetch and compile the lot at once &mdash; most of why a cold first boot used to stutter and a fifth reload did not.</p></div>
+      <div><span class="no">NO FRAME CAP</span><h3>As smooth as your screen allows</h3><p>The chart is never held back to a fixed frame rate. On a high-refresh monitor, scrolling, zooming and live candles feel instant.</p></div>
+      <div><span class="no">EVERY TICK</span><h3>No price is ever skipped</h3><p>Every tick reaches the chart. A new high or low that lasts only a moment still appears in the candle&rsquo;s wick, exactly where it traded.</p></div>
+      <div><span class="no">ACCURATE CANDLES</span><h3>Checked against the exchange</h3><p>Every closing candle is re-checked against the exchange&rsquo;s own data within seconds, so what you see matches the official record.</p></div>
+      <div><span class="no">FAST ANALYSIS</span><h3>Results in a blink</h3><p>Structure, levels, order blocks and indicators are calculated in about a tenth of a second on the default history, and update live with every candle.</p></div>
+      <div><span class="no">LIVE BOOK</span><h3>The order book, four times a second</h3><p>A fresh order book snapshot reaches your screen every quarter of a second, so walls appear and disappear as they really do.</p></div>
+      <div><span class="no">LIVE STATUS</span><h3>Speed you can see</h3><p>The status bar always shows how many ticks per second are arriving and the current delay, so you never have to wonder whether the data is live.</p></div>
     </div>
     <div class="note gold mt48">
-      <b>On the 144 figure.</b> It is a ceiling, not a floor: &ldquo;up to&rdquo; means the renderer imposes
-      no cap below your display&rsquo;s refresh rate. What you actually get depends on your panel, your GPU
-      and how many modes are switched on &mdash; which is exactly what the meter above is there to show you,
-      on your own machine, before you pay anything.
+      <b>About the 144 figure.</b> It is a ceiling, not a promise: &ldquo;up to&rdquo; means EIMC never limits
+      itself below your display&rsquo;s refresh rate. What you actually get depends on your screen, your graphics
+      card and how many modes you switch on, which is exactly what the meter above shows you on your own
+      machine before you pay anything.
     </div>
   </div>
 </section>
 
 <section class="band band-alt">
   <div class="wrap">
-    <div class="kicker"><span class="n">02</span> <b>Data</b></div>
-    <h2 class="d2">Every figure, and the file it comes from.</h2>
-    <p class="lede mt24 mb48">
-      Nothing in this table is a marketing number. Each one is a constant in the source or an assertion in
-      a test that runs on the build.
-    </p>
+    <div class="kicker"><span class="n">02</span> <b>The numbers</b></div>
+    <h2 class="d2 mb48">Every figure, at a glance.</h2>
     <div class="tw">
       <table class="t">
-        <thead><tr><th>Measure</th><th>Figure</th><th>Source</th></tr></thead>
+        <thead><tr><th>Measure</th><th>Figure</th></tr></thead>
         <tbody>
-          <tr><td>Order-book depth</td><td><b>200 levels</b> on the instruments EIMC streams deep (up to three, such as NIFTY&rsquo;s near-month future), <b>20 levels</b> on up to five books you pick, 5 levels on the rest</td><td><code class="src">depth.py</code></td></tr>
-          <tr><td>Depth sockets</td><td>Held by EIMC&rsquo;s market-data server, not your PC: each book is fetched once and shared with everyone watching it</td><td><code class="src">eimc-relay</code></td></tr>
-          <tr><td>Book push rate</td><td>A fresh snapshot to the interface every <b>0.25 s</b></td><td><code class="src">depth.py:43</code></td></tr>
-          <tr><td>Liquidity recording</td><td><b>Once a second</b>, 09:00&ndash;15:35 IST on market days, app open or not</td><td><code class="src">heatrec.py:3</code></td></tr>
-          <tr><td>Recording retention</td><td><b>5 sessions</b> kept on disk</td><td><code class="src">heatrec.py:53</code></td></tr>
-          <tr><td>Candle reconciliation</td><td>Every close re-checked at <b>1 s, 6 s and 20 s</b>, then every 30 s until EIMC-DATA has it</td><td><code class="src">service.py</code></td></tr>
-          <tr><td>Tick handling</td><td>Ticks are never dropped. A new day high or low between EIMC-DATA&rsquo;s ~1 s snapshots still reaches the wick. Prices snap to the instrument&rsquo;s tick size.</td><td><code class="src">feed.py</code></td></tr>
-          <tr><td>Clock</td><td>Requests use the <b>exchange&rsquo;s</b> clock, not the PC clock, so a slow local clock cannot hide the newest candle</td><td><code class="src">service.py</code></td></tr>
-          <tr><td>Volume-profile accuracy</td><td>Every row within <b>0.6 px</b> of an EIMC-DATA TradingView screenshot of NIFTY 50 on 19 Oct 2026 &mdash; same POC row, same value-area edge</td><td><code class="src">tests/test_volprofile.py</code></td></tr>
-          <tr><td>Analysis time</td><td><b>&asymp;100 ms</b> at default history; <b>1,030 ms</b> for 5m over one year</td><td><code class="src">tests/bench.py</code></td></tr>
-          <tr><td>Payload</td><td><b>230&ndash;330 KB</b>; json.dumps at 11 ms, 142 ms worst case</td><td><code class="src">tests/bench.py</code></td></tr>
-          <tr><td>Equivalence coverage</td><td><b>1,365</b> comparisons proving the fast path matches the original algorithms exactly</td><td><code class="src">tests/test_equivalence.py</code></td></tr>
-          <tr><td>Replay coverage</td><td><b>~1,090</b> checks; payload and MTF table byte-identical after the future is corrupted</td><td><code class="src">tests/test_replay.py</code></td></tr>
-          <tr><td>Timeframes</td><td><b>10</b> &mdash; 1m, 5m, 15m, 25m, 1H, 2H, 4H, 1D, 1W, 1M</td><td><code class="src">store.js:14</code></td></tr>
-          <tr><td>History depth</td><td>1m: 30 days &middot; 5m: 1 year &middot; 15m/25m: 3 years &middot; 1H&ndash;4H: 5 years &middot; 1D/1W/1M: <b>25 years</b></td><td><code class="src">service.py:36</code></td></tr>
-          <tr><td>Replay speed</td><td><b>1&times; to 1800&times;</b> of market time, or Max</td><td><code class="src">replay.py</code></td></tr>
-          <tr><td>Live latency</td><td>Shown continuously in the status bar as <span class="num">N ticks/s &middot; N ms</span></td><td><code class="src">main.js:276</code></td></tr>
-          <tr><td>Option chain refresh</td><td>Every <b>5 s</b> while the market is open; option flow every <b>30 s</b></td><td><code class="src">optionchain.py</code></td></tr>
+          <tr><td>Order-book depth</td><td><b>200 levels</b> on the key futures EIMC streams in full depth, such as NIFTY&rsquo;s near-month future; <b>20 levels</b> on up to five books you choose; 5 levels on the rest</td></tr>
+          <tr><td>Order-book refresh</td><td>A fresh snapshot every <b>0.25 s</b></td></tr>
+          <tr><td>Liquidity recording</td><td><b>Once a second</b>, 09:00&ndash;15:35 IST on market days</td></tr>
+          <tr><td>Recording history</td><td>The last <b>5 sessions</b>, ready to scroll back through</td></tr>
+          <tr><td>Candle accuracy</td><td>Every close re-checked at <b>1 s, 6 s and 20 s</b> against the exchange&rsquo;s data</td></tr>
+          <tr><td>Ticks</td><td>Never dropped; prices snap to each instrument&rsquo;s tick size</td></tr>
+          <tr><td>Volume profile</td><td>Matches TradingView row for row on NIFTY 50: same POC, same value area</td></tr>
+          <tr><td>Analysis time</td><td>About <b>0.1 s</b> on the default history</td></tr>
+          <tr><td>Timeframes</td><td><b>10</b> &mdash; 1m, 5m, 15m, 25m, 1H, 2H, 4H, 1D, 1W, 1M</td></tr>
+          <tr><td>History depth</td><td>1m: 30 days &middot; 5m: 1 year &middot; 15m/25m: 3 years &middot; 1H&ndash;4H: 5 years &middot; 1D/1W/1M: <b>25 years</b></td></tr>
+          <tr><td>Replay speed</td><td><b>1&times; to 1800&times;</b> market time, or Max</td></tr>
+          <tr><td>Option chain refresh</td><td>Every <b>5 s</b> while the market is open; option flow every <b>30 s</b></td></tr>
         </tbody>
       </table>
     </div>
@@ -187,26 +175,22 @@
     <div class="row mt48">
       <div>
         <div class="specs" style="margin-top:0;border-top:0">
-          <div class="r"><div class="k">Operating system</div><div class="v">Windows 10 or 11, 64-bit (x64-compatible)</div></div>
-          <div class="r"><div class="k">Runtime</div><div class="v">Microsoft Edge WebView2 &mdash; bundled, installed silently only if missing</div></div>
-          <div class="r"><div class="k">Install</div><div class="v">Per-user. No administrator rights, no UAC prompt.</div></div>
-          <div class="r"><div class="k">Window</div><div class="v">Opens maximised. Default 1600 &times; 950, minimum 1100 &times; 700.</div></div>
-          <div class="r"><div class="k">User data</div><div class="v"><code class="src">%LOCALAPPDATA%\EIMC</code> &mdash; never written inside the install folder, left alone by uninstall</div></div>
-          <div class="r"><div class="k">Account</div><div class="v">A free EIMC account to sign in; Pro (or the trial) for live data; no broker account needed</div></div>
-          <div class="r"><div class="k">Network</div><div class="v">The local server refuses any request whose Host or Origin header is not its own</div></div>
+          <div class="r"><div class="k">Operating system</div><div class="v">Windows 10 or 11, 64-bit</div></div>
+          <div class="r"><div class="k">Display</div><div class="v">1100 &times; 700 or larger; a Full HD screen is recommended, and a high-refresh screen makes the most of it</div></div>
+          <div class="r"><div class="k">Internet</div><div class="v">A stable connection for live market data</div></div>
+          <div class="r"><div class="k">Account</div><div class="v">A free EIMC account to sign in &middot; Pro (or the trial) for live data &middot; no broker account needed</div></div>
+          <div class="r"><div class="k">Devices</div><div class="v">One active PC per account</div></div>
         </div>
       </div>
       <div>
         <div class="note">
-          <b>Built for the desk, not a browser tab.</b> EIMC compiles to machine code with Nuitka and ships
-          as a standalone Windows app in a native WebView2 window &mdash; the Python source does not ship.
-          The backend is FastAPI with pandas and numpy; the frontend is plain ES modules with no framework
-          and no bundler, drawing on TradingView&rsquo;s Lightweight Charts. Your sign-in goes into the Windows
-          Credential Manager through keyring, not into a config file.
+          <b>Built for the trading desk.</b> EIMC Terminal is a standalone Windows application, designed to run
+          all day beside your broker without slowing down. Your settings, drawings and layouts are saved
+          automatically and are there every time you open it.
         </div>
         <div class="note mt24">
-          <b>No tokens to renew.</b> Sign in once with your EIMC account; the terminal renews its licence in
-          the background and gets live data from EIMC, so there is nothing to paste each morning.
+          <b>No tokens to renew.</b> Sign in once with your EIMC account. The terminal keeps your plan up to
+          date in the background and receives live data from EIMC, so there is nothing to paste each morning.
         </div>
       </div>
     </div>
@@ -215,8 +199,8 @@
 
 <section class="close-band">
   <div class="wrap">
-    <h2 class="d2">Measure it yourself.</h2>
-    <p class="lede">The free version runs every mode on demo data with no account and no expiry — the fastest honest way to see what it does on your own hardware.</p>
+    <h2 class="d2">See it on your own screen.</h2>
+    <p class="lede">Create a free account and run every mode on demo data, with no card and no expiry. It is the quickest way to see how EIMC performs on your own PC.</p>
     <div class="btns"><a class="btn btn-lg btn-fill" href="download.html">Download free</a><a class="btn btn-lg" href="pricing.html">Compare the plans</a></div>
   </div>
 </section>

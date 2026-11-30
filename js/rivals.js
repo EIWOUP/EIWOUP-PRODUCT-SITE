@@ -85,8 +85,8 @@ export function renderRivals(host) {
           </td>
           <td class="rv-d">
             <span class="rv-tag yes">Built for NIFTY 50</span>
-            <p>200-level depth recorded every second and shifted onto the index itself,
-               because the index has no book of its own. Five sessions kept and replayable.</p>
+            <p>The futures order book, 200 levels deep, recorded every second and lined up
+               with the NIFTY 50 chart. Five sessions kept and replayable.</p>
           </td>
         </tr>
       </tbody>
@@ -97,8 +97,8 @@ export function renderRivals(host) {
     $1&nbsp;=&nbsp;&#8377;${FX.usd} and &euro;1&nbsp;=&nbsp;&#8377;${FX.eur} and rounded <b>down</b>, so each
     figure understates rather than overstates. A <span class="num">~</span> marks a price we could not read
     off a vendor page directly. Bookmap and ATAS are excellent at what they were built for &mdash;
-    CME futures and crypto. That is exactly the point: neither of them can draw a NIFTY 50 order book,
-    because NIFTY 50 does not have one.
+    CME futures and crypto. EIMC is built for Indian markets, with NIFTY futures liquidity shown
+    directly on the chart you trade.
   </p>`;
 }
 
@@ -145,7 +145,7 @@ export function renderStack(host) {
         <p>EIMC <b>Pro</b> &mdash; including the two rows above that nothing else in India sells.</p>
         <div class="st-save">
           About <b class="gold num">${money(total - elite.monthly)}</b> a month less than the stack,
-          and the stack still cannot draw depth on the index.
+          and the stack still cannot show futures liquidity on your NIFTY chart.
         </div>
         <a class="btn btn-gold btn-block mt24" href="buy.html?plan=pro&amp;cycle=monthly">
           Start with 1 day of Pro, free <span class="arw">&rarr;</span></a>
