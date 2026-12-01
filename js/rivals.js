@@ -10,7 +10,7 @@
 
      renderRivals()  one row per competing product, with its own
                      published price and an honest note on its Indian
-                     coverage. ATAS and Bookmap are superb tools —
+                     coverage. Global order-flow tools are superb —
                      the point is not that they are bad, it is that
                      they were built for CME and crypto, so a NIFTY
                      trader cannot buy their way to this.
@@ -96,7 +96,7 @@ export function renderRivals(host) {
     Competitor prices as published on their own pricing pages, read ${PRICES_CHECKED}. Converted at
     $1&nbsp;=&nbsp;&#8377;${FX.usd} and &euro;1&nbsp;=&nbsp;&#8377;${FX.eur} and rounded <b>down</b>, so each
     figure understates rather than overstates. A <span class="num">~</span> marks a price we could not read
-    off a vendor page directly. Bookmap and ATAS are excellent at what they were built for &mdash;
+    off a vendor page directly. Global order-flow platforms are excellent at what they were built for &mdash;
     CME futures and crypto. EIMC is built for Indian markets, with NIFTY futures liquidity shown
     directly on the chart you trade.
   </p>`;

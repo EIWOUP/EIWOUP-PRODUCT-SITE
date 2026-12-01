@@ -18,17 +18,17 @@
    ════════════════════════════════════════════════════════════════════ */
 
 export const GROUPS = [
-  { id: 'chart',   name: 'Chart engine',        note: 'TradingView Lightweight Charts, driven tick by tick' },
+  { id: 'chart',   name: 'Chart engine',        note: 'Open-source chart engine, driven tick by tick' },
   { id: 'candle',  name: 'Candle accuracy',     note: 'Why the numbers agree with the exchange' },
   { id: 'struct',  name: 'Market structure',    note: 'Swings, breaks, zones and the smart-money set' },
   { id: 'levels',  name: 'Levels & liquidity',  note: 'One scored line per price that matters' },
-  { id: 'gvp',     name: 'Golden volume profile', note: "TradingView's own rules, verified row by row" },
+  { id: 'gvp',     name: 'Golden volume profile', note: 'Standard profile rules, verified row by row' },
   { id: 'depth',   name: 'Order book & flow',   note: '200-level depth, recorded all session' },
   { id: 'options', name: 'Options',             note: 'The full chain, and who is winning it' },
   { id: 'dqrs',    name: 'DQRS setups',         note: 'Five mechanical setups, forward-tested' },
   { id: 'replay',  name: 'Bar replay',          note: 'Provably blind to the future' },
   { id: 'trade',   name: 'Paper trading',       note: 'Practise on live prices and in replay, no real orders' },
-  { id: 'ind',     name: 'Indicators',          note: "TradingView's formulas, browser and server in parity" },
+  { id: 'ind',     name: 'Indicators',          note: 'Standard formulas, browser and server in parity' },
   { id: 'ux',      name: 'Interface & workflow', note: 'Keyboard, modes, memory' },
   { id: 'sys',     name: 'System & security',   note: 'Local-only, per-user, your credentials' },
 ];
@@ -98,8 +98,8 @@ export const ITEMS = [
   ['levels', 'pro', 'Anchored VWAP, up to three', 'Week, month, swing or BOS presets, or Alt+A on any candle you choose.'],
 
   /* golden volume profile */
-  ['gvp', 'pro', "TradingView's own profile rules", "Rows, value area and POC computed the way TradingView documents them, from the session's 1-minute candles."],
-  ['gvp', 'pro', 'Verified against a real TradingView chart', 'Checked against an EIMC-DATA TradingView screenshot of NIFTY 50 on 19 Oct 2026: every row within 0.6 px, same POC row, same value-area edge.'],
+  ['gvp', 'pro', 'Standard profile rules', "Rows, value area and POC computed by the standard published rules, from the session's 1-minute candles."],
+  ['gvp', 'pro', 'Verified against a reference chart', 'Checked against a reference chart of NIFTY 50 on 19 Oct 2026: every row within 0.6 px, same POC row, same value-area edge.'],
   ['gvp', 'pro', 'Yesterday carried into today', "The previous session's profile, POC and zones are drawn forward to the next session's close."],
   ['gvp', 'pro', 'HVN zones', 'A peak holding at least 25% of the POC\'s volume and standing 15% above its saddle — an area the market accepted.'],
   ['gvp', 'pro', 'LVN zones', 'A trough at least 8% below its lower wall and at most half the POC — thin trade, where price tends to move fast.'],
@@ -112,8 +112,8 @@ export const ITEMS = [
   ['depth', 'pro', '200-level order book', "EIMC-DATA's deepest feed, falling back to 20 levels then 5 if a socket is unavailable."],
   ['depth', 'pro', 'Order-book density on the chart', 'One horizontal band per price level hugging the right edge, whose length and opacity both grow with the quantity resting there. Walls keep their price line and label.'],
   ['depth', 'pro', 'Independent of the panel', 'The density map keeps working with the Book tab closed.'],
-  ['depth', 'pro', 'Liquidity heatmap, Bookmap-style', 'Resting orders over time, so you can see a wall build and then get eaten.'],
-  ['depth', 'pro', 'Order flow and footprint', 'Per-price traded volume and delta, ATAS-style.'],
+  ['depth', 'pro', 'Liquidity heatmap', 'Resting orders over time, so you can see a wall build and then get eaten.'],
+  ['depth', 'pro', 'Order flow and footprint', 'Per-price traded volume and delta.'],
   ['depth', 'pro', 'The book recorded every second', 'EIMC-DATA keeps no order-book history, so EIMC records its own — once a second, 09:00 to 15:35 IST on market days, whether the app is open or not.'],
   ['depth', 'pro', 'Five sessions kept', 'A week of recorded liquidity on disk, replayable.'],
   ['depth', 'pro', 'Depth for NIFTY 50, which has no book', "The near-month future's 200-level book, shifted onto the index chart by the basis."],

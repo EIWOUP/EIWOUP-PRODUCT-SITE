@@ -40,25 +40,25 @@ export const NIFTY_LOT = 65;
    `nse` is the honest, decisive column. Order-flow platforms are
    built for CME futures and crypto; their Indian coverage, where it
    exists at all, is thin. That is a statement of fact about data
-   plumbing, not a swipe at the products — ATAS and Bookmap are
-   excellent at what they were built for.
+   plumbing, not a swipe at the products — global order-flow
+   platforms are excellent at what they were built for.
    ════════════════════════════════════════════════════════════════ */
 export const RIVALS = [
   {
-    name: 'Bookmap',
-    tier: 'Global+',
+    name: 'Global heatmap platform',
+    tier: 'Top plan',
     what: 'Order-book heatmap, the category original',
     usd: 99,
     dataUsd: 34,
-    dataNote: 'BookmapData CME, per exchange',
+    dataNote: 'Exchange data sold separately, per exchange',
     nse: 'none',
-    nseNote: 'Built for CME futures and crypto. Its Indian route was NSE Level 2 — five depth levels — via ICICIdirect, and TrueData has said its Bookmap connection has ended.',
+    nseNote: 'Built for CME futures and crypto. Its Indian route carried only NSE Level 2 (five depth levels) through a broker, and that data connection has ended.',
     src: 'bookmap.com/packages',
     srcUrl: 'https://bookmap.com/packages',
   },
   {
-    name: 'ATAS',
-    tier: 'PRO',
+    name: 'Global footprint platform',
+    tier: 'Pro plan',
     what: 'Footprint, delta, cluster and profile analysis',
     eur: 69.95,
     dataNote: 'Real-time futures on PRO and above; START and PLUS are 15-minute delayed',
@@ -68,8 +68,8 @@ export const RIVALS = [
     srcUrl: 'https://atas.net/pricing/',
   },
   {
-    name: 'GoCharting',
-    tier: 'Premium',
+    name: 'Browser charting site (India)',
+    tier: 'Premium plan',
     what: 'Footprint and market profile, on NSE',
     inr: 1495,
     approx: true,
@@ -80,8 +80,8 @@ export const RIVALS = [
     srcUrl: 'https://gocharting.com/pricing',
   },
   {
-    name: 'Sensibull',
-    tier: 'Pro',
+    name: 'Options analytics app',
+    tier: 'Pro plan',
     what: 'Option chain and strategy analytics',
     inr: 800,
     approx: true,
@@ -91,8 +91,8 @@ export const RIVALS = [
     src: 'published broker rate cards',
   },
   {
-    name: 'Opstra',
-    tier: 'Pro',
+    name: 'Options backtesting app',
+    tier: 'Pro plan',
     what: 'Option analytics and backtesting',
     inr: 1300,
     approx: true,
@@ -119,11 +119,11 @@ export const rivalInr = r => {
    the reason this product exists.
    ════════════════════════════════════════════════════════════════ */
 export const STACK = [
-  { need: 'Charts, indicators, drawings',          buy: 'TradingView Essential',  inr: 1200, approx: true },
-  { need: 'Footprint and delta on NSE',            buy: 'GoCharting Premium',     inr: 1495, approx: true },
-  { need: 'Option chain, greeks, buildup',         buy: 'Sensibull Pro',          inr: 800,  approx: true },
-  { need: 'Option analytics and backtesting',      buy: 'Opstra Pro',             inr: 1300, approx: true },
-  { need: 'Order-book heatmap',                    buy: 'Bookmap Global+ + data', inr: 12630, foreign: true },
+  { need: 'Charts, indicators, drawings',          buy: 'A charting platform plan', inr: 1200, approx: true },
+  { need: 'Footprint and delta on NSE',            buy: 'A browser footprint site',  inr: 1495, approx: true },
+  { need: 'Option chain, greeks, buildup',         buy: 'An options analytics app', inr: 800,  approx: true },
+  { need: 'Option analytics and backtesting',      buy: 'An options backtest app',  inr: 1300, approx: true },
+  { need: 'Order-book heatmap',                    buy: 'A global heatmap + data',  inr: 12630, foreign: true },
   { need: 'Recorded 200-level depth on NIFTY 50',  buy: null, note: 'Not sold in India at any price' },
   { need: 'Measured, forward-tested setup scores', buy: null, note: 'Not sold in India at any price' },
 ];

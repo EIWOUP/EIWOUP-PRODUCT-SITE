@@ -35,7 +35,7 @@ export const SESSION = [
      + 'its POC, its accepted areas and its thin ones, carried forward into today&rsquo;s space. '
      + 'You are not waiting for the day to build structure; you start with the map the last '
      + 'session left behind.',
-    k: ['POC carried', 'HVN / LVN', "TradingView's rules"],
+    k: ['POC carried', 'HVN / LVN', 'Standard rules'],
   },
   {
     t: '09:16', tag: 'First ticks', tier: 'pro',
@@ -86,7 +86,7 @@ export const SESSION = [
     d: 'The heatmap is the only thing on the screen doing anything at lunch: resting sell '
      + 'quantity stacking at one price, visible for forty minutes before it matters. '
      + 'When it is finally eaten, you already knew its size.',
-    k: ['Bookmap-style', 'Recorded', 'Replayable'],
+    k: ['Resting orders', 'Recorded', 'Replayable'],
   },
   {
     t: '14:15', tag: 'The read changes', tier: 'pro',

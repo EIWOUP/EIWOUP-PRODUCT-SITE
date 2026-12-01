@@ -538,13 +538,13 @@ function heatViz() {
 // Each mode's tile and the header over it, in the menu's order (store.js MODES).
 export const TILES = {
   gvp: { cls: "gold", viz: "gv-viz", head: "Volume profile", em: "previous day → next day", ic: "gv-ic",
-    tag: "TradingView-exact", desc: "Previous day's 1-min profile · POC · HVN & LVN zones carried to the next day's close", mc: "#ffb74d", mc2: "#ff9800" },
+    tag: "", desc: "Previous day's 1-min profile · POC · HVN & LVN zones carried to the next day's close", mc: "#ffb74d", mc2: "#ff9800" },
   oflow: { cls: "flow", viz: "fv-viz", head: "Footprint & delta", em: "NIFTY + options · every trade", ic: "fl-ic",
-    tag: "ATAS-style", desc: "Walls · big trades · live DOM · every candle's delta — zoom in for footprints", mc: "#22d3ee", mc2: "#7c6cff" },
+    tag: "", desc: "Walls · big trades · live DOM · every candle's delta — zoom in for footprints", mc: "#22d3ee", mc2: "#7c6cff" },
   smc: { cls: "smc", viz: "sm-viz", head: "Market structure", em: "swings → liquidity → plan", ic: "sm-ic",
-    tag: "ICT-style", desc: "BOS & CHoCH · order blocks · fair-value gaps · liquidity sweeps · stop hunts · trade plan", mc: "#c084fc", mc2: "#f472b6" },
+    tag: "", desc: "BOS & CHoCH · order blocks · fair-value gaps · liquidity sweeps · stop hunts · trade plan", mc: "#c084fc", mc2: "#f472b6" },
   heat: { cls: "heat", viz: "hm-viz", head: "Resting liquidity", em: "NIFTY + options · book over time", ic: "ht-ic",
-    tag: "Bookmap-style", desc: "Resting orders over time behind the candles · trade bubbles · live DOM", mc: "#ffa630", mc2: "#ff5e3a" },
+    tag: "", desc: "Resting orders over time behind the candles · trade bubbles · live DOM", mc: "#ffa630", mc2: "#ff5e3a" },
 };
 
 let built = null;

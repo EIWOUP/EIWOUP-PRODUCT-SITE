@@ -21,22 +21,22 @@ import { terminalHTML } from '/js/ui.js';
 
 /* --- verbatim from store.js:63-72 --- */
 export const MODES = [
-  ['gvp', 'Golden volume profile', "Previous day's 1-minute profile, TradingView-exact — POC, HVN and LVN zones carried to the next day's close", ['gvp']],
-  ['oflow', 'Order flow', 'ATAS-style: walls, big trades, DOM, every candle’s delta — zoom in for footprints', []],
+  ['gvp', 'Golden volume profile', "Previous day's 1-minute profile — POC, HVN and LVN zones carried to the next day's close", ['gvp']],
+  ['oflow', 'Order flow', 'Walls, big trades, DOM, every candle’s delta — zoom in for footprints', []],
   ['smc', 'Smart money concepts', 'Structure, swings, zones, order blocks, FVG, liquidity, stop hunts, trade plan',
     ['structure', 'swings', 'zones', 'ob', 'fvg', 'liquidity', 'stopHunt', 'pd', 'plan', 'htfZones']],
-  ['heat', 'Liquidity heatmap', 'Bookmap-style: resting orders over time behind the candles, trade bubbles, live DOM', []],
+  ['heat', 'Liquidity heatmap', 'Resting orders over time behind the candles, trade bubbles, live DOM', []],
 ];
 
 /* --- verbatim from modeviz.js:539-549 --- */
 export const TILES = {
-  gvp:   { head: 'Volume profile',   em: 'previous day → next day',          tag: 'TradingView-exact', mc: '#ffb74d', mc2: '#ff9800',
+  gvp:   { head: 'Volume profile',   em: 'previous day → next day',          tag: '', mc: '#ffb74d', mc2: '#ff9800',
            desc: "Previous day's 1-min profile · POC · HVN & LVN zones carried to the next day's close" },
-  oflow: { head: 'Footprint & delta', em: 'NIFTY + options · every trade',    tag: 'ATAS-style',        mc: '#22d3ee', mc2: '#7c6cff',
+  oflow: { head: 'Footprint & delta', em: 'NIFTY + options · every trade',    tag: '',        mc: '#22d3ee', mc2: '#7c6cff',
            desc: "Walls · big trades · live DOM · every candle's delta — zoom in for footprints" },
-  smc:   { head: 'Market structure',  em: 'swings → liquidity → plan',    tag: 'ICT-style',         mc: '#c084fc', mc2: '#f472b6',
+  smc:   { head: 'Market structure',  em: 'swings → liquidity → plan',    tag: '',         mc: '#c084fc', mc2: '#f472b6',
            desc: 'BOS & CHoCH · order blocks · fair-value gaps · liquidity sweeps · stop hunts · trade plan' },
-  heat:  { head: 'Resting liquidity', em: 'NIFTY + options · book over time', tag: 'Bookmap-style',     mc: '#ffa630', mc2: '#ff5e3a',
+  heat:  { head: 'Resting liquidity', em: 'NIFTY + options · book over time', tag: '',     mc: '#ffa630', mc2: '#ff5e3a',
            desc: 'Resting orders over time behind the candles · trade bubbles · live DOM' },
 };
 
@@ -44,18 +44,18 @@ export const DETAIL = {
   gvp: {
     shortcut: 'Shift+Z',
     pitch: 'Yesterday’s business, standing over today’s.',
-    lead: "EIMC rebuilds the previous session's volume profile from its 1-minute candles using TradingView's own rules, then carries its POC and its high- and low-volume zones forward into the next day's space. You trade today against where the market actually did business yesterday — not against a line someone drew.",
+    lead: "EIMC rebuilds the previous session's volume profile from its 1-minute candles using the standard profile rules, then carries its POC and its high- and low-volume zones forward into the next day's space. You trade today against where the market actually did business yesterday — not against a line someone drew.",
     paras: [
-      "Accuracy here is not a claim, it is a test. The profile was checked against an EIMC-DATA TradingView screenshot of NIFTY 50 on 19 October 2026: every row landed within <b>0.6 px</b>, the POC fell on the same row, and the value area ended on the same edge. That comparison runs as <code class=\"src\">tests/test_volprofile.py</code> on every build.",
-      "Each candle's volume is shared equally by every tick between its low and its high, and volume counts as up when the close is at or above the open. The value area grows outward from the POC by TradingView's documented rule. An index counts in 0.01; every other instrument counts in its own exchange tick.",
+      "Accuracy here is not a claim, it is a test. The profile was checked against a reference chart of NIFTY 50 on 19 October 2026: every row landed within <b>0.6 px</b>, the POC fell on the same row, and the value area ended on the same edge. That comparison runs as <code class=\"src\">tests/test_volprofile.py</code> on every build.",
+      "Each candle's volume is shared equally by every tick between its low and its high, and volume counts as up when the close is at or above the open. The value area grows outward from the POC by the standard documented rule. An index counts in 0.01; every other instrument counts in its own exchange tick.",
       "<b>HVN</b> marks price the market accepted — a peak holding at least 25% of the POC's volume and standing 15% of it above its saddle. <b>LVN</b> marks the opposite: a trough at least 8% of the POC's volume below its lower wall and no more than half of it. Thin trade between two accepted areas, where price travels fast.",
     ],
     specs: [
       ['Rows', 'Default 100. Ticks per row = range / rows / tick, rounded to the whole tick count whose row count is closer to the request.'],
-      ['Value area', 'Default 70%, grown from the POC by TradingView’s documented rule'],
+      ['Value area', 'Default 70%, grown from the POC by the standard documented rule'],
       ['HVN', '≥ 25% of POC volume, standing 15% of it above its saddle'],
       ['LVN', '≥ 8% of POC volume below its lower wall, and ≤ half of it'],
-      ['Verified', 'NIFTY 50, 19 Oct 2026 — every row within 0.6 px of EIMC-DATA’s TradingView chart'],
+      ['Verified', 'NIFTY 50, 19 Oct 2026 — every row within 0.6 px of the reference chart'],
       ['Timeframes', 'Intraday only, 1m – 4H'],
       ['Cost', 'A finished session never changes, so each is computed once (GET /api/gvp)'],
     ],
