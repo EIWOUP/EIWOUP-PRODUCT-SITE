@@ -808,7 +808,13 @@ table.oc-t .oibar span { position: relative; }
 .stub b { display: block; margin-bottom: 8px; font: 700 10.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--danger); }
 
 /* ─────────────────────────────────────────────────────── pricing */
-.plans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: 880px; margin-inline: auto; }
+/* plans sit side by side in one row, centred while they fit; more than fit scroll sideways (never wrap) */
+.plans { display: flex; gap: 14px; justify-content: safe center; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 4px; padding: 4px 4px 14px; margin-inline: auto;
+  scrollbar-width: thin; scrollbar-color: rgb(var(--acc-hi) / .35) transparent; }
+.plans::-webkit-scrollbar { height: 6px; }
+.plans::-webkit-scrollbar-thumb { border-radius: 3px; background: rgb(var(--acc-hi) / .35); }
+.plans > .plan { flex: 0 0 min(433px, 86vw); scroll-snap-align: start; }
 .plan {
   position: relative; display: flex; flex-direction: column; padding: 30px 24px;
   border: 1px solid var(--line-2); border-radius: 16px; background: var(--card);
@@ -902,7 +908,6 @@ table.oc-t .oibar span { position: relative; }
   .figs { grid-template-columns: repeat(3, 1fr); }
   .fig:nth-child(3n) { border-right: 0; }
   .fig:nth-child(-n+3) { border-bottom: 1px solid var(--line-2); }
-  .plans { grid-template-columns: repeat(2, 1fr); }
   .proof { grid-template-columns: repeat(2, 1fr); }
   .idx { grid-template-columns: repeat(2, 1fr); }
   .idx > * { padding-left: 30px !important; border-right: 1px solid var(--line-2); }
@@ -941,7 +946,7 @@ table.oc-t .oibar span { position: relative; }
   .figs { grid-template-columns: repeat(2, 1fr); }
   .fig { border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
   .fig:nth-child(2n) { border-right: 0; }
-  .plans, .proof, .idx { grid-template-columns: 1fr; }
+  .proof, .idx { grid-template-columns: 1fr; }
   .idx > * { border-right: 0 !important; padding-left: 0 !important; padding-right: 0; }
   .hero-stage { margin-top: 48px; }
   .term-body { grid-template-columns: 1fr; }
