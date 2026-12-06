@@ -32,7 +32,7 @@ function ok(cond, what) {
 
 /* ================================================================ fake Razorpay */
 const KEY = 'rzp_test_FAKE123', SECRET = 'fake-key-secret', HOOK_SECRET = 'fake-webhook-secret';
-const fake = { plans: new Map(), subs: new Map(), payments: new Map(), cancels: [], calls: [], n: 0 };
+const fake = { plans: new Map(), subs: new Map(), payments: new Map(), invoices: [], cancels: [], calls: [], n: 0 };
 const RUN = crypto.randomBytes(3).toString('hex');      // ids unique across runs on the same test database
 const now = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;
@@ -66,6 +66,10 @@ const fakeServer = http.createServer(async (req, res) => {
     if (!body?.cancel_at_cycle_end) { s.status = 'cancelled'; s.ended_at = now(); }
     return reply(200, s);
   }
+  if (req.method === 'GET' && u.pathname === '/v1/invoices') {
+    const items = fake.invoices.filter(i => i.subscription_id === u.searchParams.get('subscription_id'));
+    return reply(200, { entity: 'collection', count: items.length, items });
+  }
   if ((mm = u.pathname.match(/^\/v1\/payments\/([^/]+)$/)) && req.method === 'GET') {
     const p = fake.payments.get(mm[1]); return p ? reply(200, p) : err(400, 'The id provided does not exist');
   }
@@ -76,13 +80,17 @@ const fakeServer = http.createServer(async (req, res) => {
 function payFirst(sid, { auth = false, method = 'card' } = {}) {
   const s = fake.subs.get(sid);
   const plan = fake.plans.get(s.plan_id);
+  // a future start with add-ons: the authorisation payment charges the add-ons (the up-front amount)
+  const upfront = s.start_at > now() && s.addons?.length ? s.addons.reduce((n, a) => n + a.item.amount, 0) : 0;
+  if (upfront) auth = true;
   const p = {
-    id: `pay_F${RUN}${++fake.n}`, entity: 'payment', amount: auth ? 500 : plan.item.amount, currency: 'INR', status: 'captured',
+    id: `pay_F${RUN}${++fake.n}`, entity: 'payment', amount: upfront || (auth ? 500 : plan.item.amount), currency: 'INR', status: 'captured',
     order_id: `order_F${RUN}${fake.n}`, method, created_at: now(),
     ...(method === 'card' ? { card_id: 'card_F42', card: { id: 'card_F42', last4: '4242', network: 'Visa', type: 'credit', issuer: 'HDFC' } }
       : { vpa: 'gaurav@okhdfc' }),
   };
   fake.payments.set(p.id, p);
+  if (upfront) fake.invoices.push({ id: `inv_F${RUN}${++fake.n}`, subscription_id: sid, status: 'paid', payment_id: p.id, amount: upfront });
   if (auth) { s.status = 'authenticated'; }
   else { s.status = 'active'; s.paid_count = 1; s.current_start = now(); s.current_end = now() + 30 * DAY; }
   const signature = crypto.createHmac('sha256', SECRET).update(`${p.id}|${sid}`).digest('hex');
@@ -370,6 +378,121 @@ async function main() {
   r = await hook('subscription.charged', subPayload(sidA3, fake.payments.get([...fake.payments.keys()].pop())), { eventId: bad.eventId });
   ok(r.status === 200 && !r.json.duplicate, 'the retry of a failed event is processed (not treated as a duplicate)');
 
+
+  // ================================================================ coupon codes (first month only)
+  const K = RUN.toUpperCase();
+  const code = n => `${n}${K}`;
+  await sql(`INSERT INTO eimc.coupons (code, name, kind, value, ends_at, max_redemptions) VALUES
+               ($1, 'Twenty off', 'percent', 20, now() + interval '30 days', NULL),
+               ($2, 'Last one', 'amount', 100, now() + interval '30 days', 1),
+               ($3, 'Old offer', 'amount', 50, now() + interval '30 days', NULL)`, [code('PCT'), code('ONE'), code('OLD')]);
+  await sql(`UPDATE eimc.coupons SET starts_at = now() - interval '3 days', ends_at = now() - interval '1 day' WHERE code = $1`, [code('OLD')]);
+  const expireTrial = uid => sql(`UPDATE eimc.subscriptions SET trial_end = now() - interval '1 minute', current_period_end = now() - interval '1 minute'
+                                   WHERE user_id = $1 AND is_current`, [uid]);
+  const C = await signUp('c');
+  await expireTrial(C.uid);
+  r = await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: 'NOPE' + K }, { cookie: C.cookie });
+  ok(r.status === 400 && r.json.code === 'coupon' && /not valid/.test(r.json.error), 'coupon: an unknown code is refused in plain words');
+  r = await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: code('OLD') }, { cookie: C.cookie });
+  ok(r.status === 400 && /expired/.test(r.json.error), 'coupon: an ended code says it has expired');
+  r = await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: code('PCT') }, { cookie: null });
+  ok(r.status === 401, 'coupon: checking a code needs a sign-in');
+  r = await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: ` ${code('PCT').toLowerCase()} ` }, { cookie: C.cookie });
+  const cp = r.json?.coupon;
+  ok(r.status === 200 && cp.code === code('PCT') && cp.discount === 59.8 && cp.finalPrice === 239.2 && cp.firstTotal === 282.26 && cp.renewTotal === 352.82,
+    `coupon: 20% of ₹299 = ₹59.80 off, first month ₹239.20 + GST = ₹282.26, then ₹352.82 (${r.status} ${r.json?.error || ''})`);
+  ok(Math.abs(new Date(cp.renewsFrom) - Date.now() - 28 * DAY * 1000) < 4 * DAY * 1000, 'coupon: the full price starts about a month from now');
+  const att = await sql(`SELECT result FROM eimc.coupon_attempts WHERE user_id = $1 ORDER BY id`, [C.uid]);
+  ok(att.map(a => a.result).join() === 'NOT_FOUND,EXPIRED,OK', 'coupon: every code typed is logged with its result');
+
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro', coupon: code('PCT') }, { cookie: C.cookie });
+  ok(r.status === 200 && r.json.amount === 28226 && r.json.coupon === code('PCT') && /first month/.test(r.json.description),
+    `coupon checkout: Razorpay Checkout shows the ₹282.26 first payment (${r.status} ${r.json?.error || ''})`);
+  const sidC = r.json.subscriptionId, fsC = fake.subs.get(sidC);
+  let coC = await one(`SELECT * FROM eimc.checkouts WHERE provider_subscription_id = $1`, [sidC]);
+  ok(fsC.addons?.[0]?.item.amount === 28226 && fsC.start_at === Math.floor(new Date(coC.starts_at) / 1000)
+     && fsC.start_at > now() + 27 * DAY && fake.plans.get(fsC.plan_id).item.amount === 35282,
+    'coupon checkout: full-price plan, the discounted month as an up-front add-on, billing starts a month later');
+  let red = await one(`SELECT * FROM eimc.coupon_redemptions WHERE checkout_id = $1`, [coC.id]);
+  ok(red && red.status === 'reserved' && Number(red.discount) === 59.8 && red.final_paise === 28226 && red.mode === 'test' && coC.redemption_id === red.id,
+    'coupon checkout: one use is reserved for this checkout');
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro', coupon: code('PCT') }, { cookie: C.cookie });
+  ok(r.json.subscriptionId === sidC, 'coupon checkout: clicking Pay again re-offers the same checkout');
+
+  const paidC = payFirst(sidC);
+  ok(paidC.payment.amount === 28226 && fake.subs.get(sidC).status === 'authenticated', '(fake) the authorisation payment charged the up-front ₹282.26');
+  r = await call('/api/subscribe', { action: 'verify', ...paidC }, { cookie: C.cookie });
+  ok(r.status === 200 && r.json.state === 'active', `coupon: payment confirmed, Pro on at once (${r.status} ${r.json?.error || r.json?.state})`);
+  s = await current(C.uid);
+  ok(s.provider_subscription_id === sidC && s.status === 'active' && Number(s.price) === 299
+     && Math.abs(new Date(s.current_period_end) - new Date(coC.starts_at)) < 1000, 'coupon: access runs to the day full billing starts, renewals at ₹299');
+  ok((await access(C.uid)).code === 'OK', 'coupon: terminal access OK');
+  o = await sql(`SELECT o.*, p.amount AS paid, i.subtotal, i.total AS itotal FROM eimc.orders o JOIN eimc.payments p ON p.order_id = o.id
+                   JOIN eimc.invoices i ON i.order_id = o.id WHERE o.user_id = $1`, [C.uid]);
+  ok(o.length === 1 && Number(o[0].amount) === 299 && Number(o[0].discount) === 59.8 && Number(o[0].total) === 282.26
+     && Number(o[0].paid) === 282.26 && Number(o[0].subtotal) === 239.2 && Number(o[0].itotal) === 282.26 && o[0].coupon_code === code('PCT'),
+    'coupon: order ₹299 − ₹59.80 + GST = ₹282.26, invoice subtotal ₹239.20, coupon recorded');
+  red = await one(`SELECT * FROM eimc.coupon_redemptions WHERE id = $1`, [red.id]);
+  ok(red.status === 'redeemed' && String(red.order_id) === String(o[0].id) && String(red.subscription_id) === String(s.id) && red.expires_at === null,
+    'coupon: the use is redeemed and linked to the order and subscription');
+  ok(String(o[0].coupon_id) === String(red.coupon_id), 'coupon: the order links to the coupon');
+  r = await hook('subscription.authenticated', subPayload(sidC));
+  ok(r.status === 200 && (await one(`SELECT count(*)::int AS n FROM eimc.orders WHERE user_id = $1`, [C.uid])).n === 1,
+    'coupon: the authenticated webhook (which finds the payment on the invoice) books nothing twice');
+  r = await call('/api/account', null, { method: 'GET', cookie: C.cookie });
+  ok(r.json.subscription.coupon?.code === code('PCT') && r.json.orders[0].coupon === code('PCT') && r.json.orders[0].discount === 59.8
+     && r.json.orders[0].listPrice === 299 && r.json.coupons.length === 1, 'coupon: the account page shows the coupon on the plan and the order');
+  r = await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: code('PCT') }, { cookie: C.cookie });
+  ok(r.status === 400 && /already used/.test(r.json.error), 'coupon: the same customer cannot use it twice');
+  // the day billing starts: Razorpay's first own charge is the full price
+  const fullC = charge(sidC);
+  r = await hook('subscription.charged', subPayload(sidC, fullC));
+  o = await sql(`SELECT * FROM eimc.orders WHERE user_id = $1 ORDER BY id`, [C.uid]);
+  ok(r.status === 200 && o.length === 2 && Number(o[1].amount) === 299 && Number(o[1].discount) === 0 && o[1].coupon_code === null && Number(o[1].total) === 352.82,
+    'coupon: the next month is charged and booked at the full ₹352.82, no discount');
+  // refund the coupon month: the use is marked refunded
+  r = await hook('refund.processed', { refund: { entity: { id: 'rfnd_C1', payment_id: paidC.payment.id, amount: 28226 } },
+    payment: { entity: { ...paidC.payment, amount_refunded: 28226 } } });
+  ok((await one(`SELECT status FROM eimc.coupon_redemptions WHERE id = $1`, [red.id])).status === 'refunded', 'coupon: a refunded first month marks the use refunded');
+
+  // ---- the last use of a limited coupon: held while a checkout is open, freed when it is dropped
+  const D = await signUp('d'), E = await signUp('e');
+  await expireTrial(D.uid); await expireTrial(E.uid);
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro', coupon: code('ONE') }, { cookie: D.cookie });
+  ok(r.status === 200 && r.json.amount === Math.round(19900 * 1.18), 'limited coupon: D opens a checkout with ₹100 off (₹199 + GST)');
+  r = await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: code('ONE') }, { cookie: E.cookie });
+  ok(r.status === 400 && /maximum/.test(r.json.error), "limited coupon: while D's checkout holds the last use, E is told it is used up");
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro', coupon: code('ONE') }, { cookie: E.cookie });
+  ok(r.status === 400 && r.json.code === 'coupon', '...and E cannot open a checkout with it');
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro' }, { cookie: D.cookie });
+  ok(r.status === 200 && r.json.amount === 35282, 'D changes their mind and checks out without the coupon');
+  ok((await one(`SELECT count(*)::int AS n FROM eimc.coupon_redemptions r JOIN eimc.coupons c ON c.id = r.coupon_id
+                   WHERE c.code = $1 AND r.status = 'released'`, [code('ONE')])).n === 1, "D's dropped checkout released its coupon use");
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro', coupon: code('ONE') }, { cookie: E.cookie });
+  ok(r.status === 200 && r.json.coupon === code('ONE'), 'E can now use the freed last use');
+
+  // ---- trial still running: the discounted month starts when the trial ends
+  const G = await signUp('g');
+  const trialG = (await current(G.uid)).trial_end;
+  r = await call('/api/subscribe', { action: 'start', plan: 'pro', coupon: code('PCT') }, { cookie: G.cookie });
+  const sidG = r.json.subscriptionId, coG = await one(`SELECT * FROM eimc.checkouts WHERE provider_subscription_id = $1`, [sidG]);
+  ok(r.status === 200 && Math.abs(new Date(coG.first_start) - new Date(trialG)) < 2000 && fake.subs.get(sidG).start_at > Math.floor(new Date(trialG) / 1000) + 27 * DAY,
+    'coupon in trial: the discounted month starts when the trial ends; full billing a month after that');
+  r = await call('/api/subscribe', { action: 'verify', ...payFirst(sidG) }, { cookie: G.cookie });
+  s = await current(G.uid);
+  ok(r.json.state === 'active' && s.provider_subscription_id === sidG && Math.abs(new Date(s.current_period_start) - new Date(trialG)) < 2000
+     && (await access(G.uid)).code === 'OK', 'coupon in trial: paid now, the new period runs from the trial end (no days lost)');
+  o = await one(`SELECT * FROM eimc.orders WHERE user_id = $1`, [G.uid]);
+  ok(Math.abs(new Date(o.period_start) - new Date(trialG)) < 2000 && Math.abs(new Date(o.period_end) - new Date(coG.starts_at)) < 1000,
+    'coupon in trial: the order covers the discounted month');
+
+  // ---- guessing codes
+  const F = await signUp('f');
+  for (let i = 0; i < 10; i++) await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: `GUESS${i}${K}` }, { cookie: F.cookie });
+  r = await call('/api/subscribe', { action: 'coupon', plan: 'pro', code: code('PCT') }, { cookie: F.cookie });
+  ok(r.status === 429 && /Too many/.test(r.json.error), 'coupon: after 10 wrong codes in an hour, even a good one waits');
+  ok((await one(`SELECT count(*)::int AS n FROM eimc.coupon_attempts WHERE user_id = $1 AND result = 'RATE_LIMIT'`, [F.uid])).n === 1, '...and the blocked try is logged');
+
   // ---------------------------------------------------------------- sales closed: live keys before live data / no keys
   const live = startSite(PORT + 1, { ...env, RAZORPAY_KEY_ID: 'rzp_live_FAKE' });
   const none = startSite(PORT + 2, {});
@@ -417,6 +540,12 @@ async function main() {
   ok(r.status === 200 && r.json.sales.on === true && r.json.sales.mode === 'whatsapp', 'the account page offers Subscribe in WhatsApp mode');
   r = await call('/api/subscribe', { action: 'whatsapp' }, { cookie: W.cookie });
   ok(r.status === 409, 'Razorpay mode refuses the WhatsApp request');
+  const W2 = await signUp('wa2');
+  r = await call('/api/subscribe', { action: 'whatsapp', plan: 'pro', coupon: code('PCT') }, { cookie: W2.cookie, base: WAB });
+  ok(r.status === 200 && r.json.text.includes(`Coupon: ${code('PCT')}`) && r.json.text.includes('First month: ₹282.26') && r.json.text.includes('Then: ₹352.82 a month'),
+    'WhatsApp with a coupon: the message names the coupon, the first month and the price after');
+  r = await call('/api/subscribe', { action: 'whatsapp', plan: 'pro', coupon: 'BAD' + K }, { cookie: W2.cookie, base: WAB });
+  ok(r.status === 400 && r.json.code === 'coupon', 'WhatsApp with a wrong coupon: refused, nothing sent');
 
   console.log(`\n${passed} checks passed`);
 }

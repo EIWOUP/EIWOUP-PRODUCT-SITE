@@ -274,6 +274,7 @@ itself each month. Nothing about cards is stored here beyond the last 4 digits o
 |---|---|
 | `GET /api/subscribe` | For `buy.html`: on sale?, the price incl. GST, the customer's current plan, and whether a new subscription would start now or when their paid days / trial end. |
 | `POST /api/subscribe {action:'start', plan}` | Creates the Razorpay subscription (re-offers one opened in the last 45 min) and returns what Checkout needs. |
+| `POST /api/subscribe {action:'coupon', plan, code}` | Checks a coupon code for the signed-in customer (logged in `coupon_attempts`) and returns the discounted first month and the price after. `start` and `whatsapp` take `coupon` too. |
 | `POST /api/subscribe {action:'verify', …}` | Checks Checkout's signature (HMAC of `payment_id\|subscription_id`), reads the subscription back from Razorpay and books it. |
 | `POST /api/razorpay-webhook` | Razorpay's events, signature-checked on the raw body, stored once in `payment_events` (event id unique), then applied. A failure answers 500 so Razorpay retries. |
 
@@ -281,11 +282,12 @@ itself each month. Nothing about cards is stored here beyond the last 4 digits o
 - **Never charged twice for the same days.** Someone still in a trial or a paid month subscribes with Razorpay's `start_at` = when those days end.
 - **Cancelling** (Account → Subscription) cancels at Razorpay first (at the end of the paid month), then in the database. Razorpay cannot undo a cancel, so "keep my subscription" means subscribing again, which starts when the paid days end.
 - **Failed payments**: Razorpay retries (`subscription.pending` → past due, 3 days' grace), then `halted` (Pro stops). Subscribing again cancels the failing one first. The customer gets an in-app message for each.
+- **Coupon codes** (`api/_coupons.js`; made in EIMC-Admin → Coupons; rules in SQL `coupon_quote()` / `coupon_reserve()`, `16_coupons.sql`): a percent or rupee discount on the **first month only**, always leaving at least ₹1 to pay. Razorpay cannot change a running UPI subscription's price, so the discounted month is an up-front **add-on** charged with the authorisation, and the full-price subscription starts a month later (`start_at`). A checkout holds one use (`coupon_redemptions` `reserved`) until it is paid (`redeemed`), dropped (`released`) or refunded (`refunded`). The order books `amount` = full price, `discount`, `coupon_code`, so the invoice shows the discount. 10 wrong codes an hour per customer, then a wait. `buy.html?coupon=CODE` (or `pricing.html?coupon=CODE`) applies a code from a link. In WhatsApp mode the code goes into the message; EIMC-Admin records the use when it books the order.
 - **Refunds** are made in the Razorpay dashboard; `refund.processed` marks the payment, order and invoice refunded (full refunds only). Access is not ended automatically: decide that in EIMC-Admin.
 - **Sales gate**: with live keys, Pro is not on sale while live market data is off (EIMC-Admin → Market data), so nobody pays for data that is not flowing yet. Test keys always work. `EIMC_SELL_BEFORE_LIVE=1` overrides.
 - **Setup** (Vercel env, Production): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`. In Razorpay: enable **Subscriptions**, then add the webhook `https://eimc.vercel.app/api/razorpay-webhook` with the same secret and the events listed at the top of `api/razorpay-webhook.js`. No plan needs creating by hand.
-- **Database**: needs `09_payments.sql` (`DB\setup-database.ps1 -Target neon -Migrate 09_payments.sql`).
-- **Test** (fake Razorpay, no money, local only): `node tools/test-payments.mjs` with `DATABASE_URL` on a local database whose name contains `test` (76 checks).
+- **Database**: needs `09_payments.sql` and `16_coupons.sql` (`DB\setup-database.ps1 -Target neon -Migrate 16_coupons.sql`).
+- **Test** (fake Razorpay, no money, local only): `node tools/test-payments.mjs` with `DATABASE_URL` on a local database whose name contains `test` (124 checks).
 
 ## Site notices, download page, legal pages
 

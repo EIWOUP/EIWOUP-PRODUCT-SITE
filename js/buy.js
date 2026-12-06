@@ -13,6 +13,10 @@
    While Pro is sold on WhatsApp (st.pay === 'whatsapp'), the button logs
    a support ticket and opens WhatsApp with a fixed message instead; the
    customer pays by UPI there and EIMC switches Pro on within 24 hours.
+
+   A coupon code (typed here, or ?coupon=CODE in the link) takes money off
+   the FIRST month only; /api/subscribe checks it and says what is paid
+   now and what each month costs after that.
    ════════════════════════════════════════════════════════════════════ */
 
 import { PLANS, inr, CURRENCY, GST_RATE, TRIAL_DAYS, CAPS, hasCap, mainPlan } from '/js/pricing-data.js';
@@ -28,9 +32,14 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const date = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const money = n => `${CURRENCY}${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const days = TRIAL_DAYS === 1 ? 'day' : 'days';
-const here = `buy.html?plan=${plan?.id || asked || 'pro'}`;
+
 const WA_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 let wa = false;   // sold on WhatsApp (set from /api/subscribe)
+let st = null;    // the last /api/subscribe answer
+let coupon = null; // the applied coupon's terms (from /api/subscribe { action: 'coupon' })
+const cleanCode = v => String(v || '').replace(/\s+/g, '').toUpperCase().slice(0, 32);
+const linkCode = cleanCode(q.get('coupon'));
+const here = `buy.html?plan=${plan?.id || asked || 'pro'}${linkCode ? `&coupon=${encodeURIComponent(linkCode)}` : ''}`;
 
 async function getJSON(url, opts) {
   const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -51,9 +60,10 @@ if (!plan || plan.monthly === 0) {
   side?.remove();
 } else {
   renderSide();
-  let st = null;
   try { st = await getJSON(`/api/subscribe?plan=${encodeURIComponent(plan.id)}`); } catch { /* shown below */ }
   render(st);
+  // a shared link with ?coupon=CODE applies it straight away
+  if (linkCode && st?.signedIn && st.canBuy) applyCoupon(linkCode, true);
 }
 
 /* ── the order box ────────────────────────────────────────────────── */
@@ -62,6 +72,8 @@ function render(st) {
   const total = st?.plan?.total ?? Math.round(net * (1 + GST_RATE) * 100) / 100;
   const gst = Math.round((total - net) * 100) / 100;
   wa = st?.pay === 'whatsapp';
+  const c = coupon;
+  const firstGst = c ? Math.round((c.firstTotal - c.finalPrice) * 100) / 100 : 0;
 
   host.innerHTML = `
     <div class="kicker plain">Checkout &middot; Monthly</div>
@@ -72,8 +84,14 @@ function render(st) {
       <div class="brow"><span class="k">Plan</span><span class="v">EIMC ${esc(plan.name)}</span></div>
       <div class="brow"><span class="k">Billing</span><span class="v">${wa ? 'Monthly, renewed on WhatsApp' : 'Monthly, renews by itself'}</span></div>
       <div class="brow"><span class="k">Price</span><span class="v">${money(net)} / month${plan.listPrice ? ` <s class="dim">${money(plan.listPrice)}</s>` : ''}</span></div>
+      ${c ? `
+      <div class="brow"><span class="k">Coupon <b>${esc(c.code)}</b>${c.name ? ` &middot; ${esc(c.name)}` : ''}</span><span class="v">&minus;${money(c.discount)} first month</span></div>
+      <div class="brow"><span class="k">GST (${Math.round(GST_RATE * 100)}%)</span><span class="v">${money(firstGst)}</span></div>
+      <div class="brow total"><span class="k">First month</span><span class="v">${money(c.firstTotal)}</span></div>
+      <div class="brow"><span class="k">Then each month, from ${date(c.renewsFrom)}</span><span class="v">${money(total)}</span></div>` : `
       <div class="brow"><span class="k">GST (${Math.round(GST_RATE * 100)}%)</span><span class="v">${money(gst)}</span></div>
-      <div class="brow total"><span class="k">Charged each month</span><span class="v">${money(total)}</span></div>
+      <div class="brow total"><span class="k">Charged each month</span><span class="v">${money(total)}</span></div>`}
+      ${couponArea(st)}
       <div id="pay-area">${payArea(st, total)}</div>
     </div>
 
@@ -89,6 +107,71 @@ function render(st) {
       <a class="tlink" href="refund.html">Cancellation &amp; refund policy</a>.`}
     </p>`;
   wa ? wireWhatsApp() : wire();
+  wireCoupon();
+}
+
+/* ── coupon code ──────────────────────────────────────────────────── */
+const INPUT_STYLE = 'flex:1;min-width:0;height:46px;padding:0 14px;border-radius:11px;border:1px solid var(--line);'
+  + 'background:rgb(var(--g0) / .6);color:var(--bone);font:400 14.5px/1.4 var(--sans);outline:none;text-transform:uppercase';
+
+function couponArea(st) {
+  if (!st?.signedIn || !st.sales?.on || !st.canBuy) return '';
+  if (coupon) {
+    return `<p class="dim mt16" style="font-size:12.5px">Coupon <b>${esc(coupon.code)}</b> is applied: ${money(coupon.discount)} off your
+      first month. Every month after that is the normal price. <button type="button" class="tlink" id="cp-remove"
+      style="background:none;border:0;padding:0;font:inherit;cursor:pointer">Remove coupon</button></p>`;
+  }
+  return `
+    <p class="mt16" style="font-size:13px"><button type="button" class="tlink" id="cp-open" aria-expanded="false"
+      style="background:none;border:0;padding:0;font:inherit;cursor:pointer">Have a coupon code?</button></p>
+    <form id="cp-form" class="mt16" hidden novalidate style="display:flex;gap:10px">
+      <input id="cp-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" autocapitalize="characters"
+        placeholder="Coupon code" aria-label="Coupon code" style="${INPUT_STYLE}" value="${esc(linkCode)}">
+      <button class="btn" type="submit" id="cp-apply">Apply</button>
+    </form>
+    <div class="note warn mt16" id="cp-msg" hidden></div>`;
+}
+
+function wireCoupon() {
+  const open = document.getElementById('cp-open'), form = document.getElementById('cp-form');
+  open?.addEventListener('click', () => {
+    form.hidden = !form.hidden;
+    form.style.display = form.hidden ? 'none' : 'flex';
+    open.setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) document.getElementById('cp-code').focus();
+  });
+  if (form) form.style.display = form.hidden ? 'none' : 'flex';
+  form?.addEventListener('submit', e => { e.preventDefault(); applyCoupon(document.getElementById('cp-code').value); });
+  document.getElementById('cp-remove')?.addEventListener('click', () => { coupon = null; keepInUrl(null); render(st); });
+}
+
+function keepInUrl(code) {
+  const u = new URL(location.href);
+  code ? u.searchParams.set('coupon', code) : u.searchParams.delete('coupon');
+  history.replaceState(null, '', u);
+}
+
+async function applyCoupon(raw, fromLink = false) {
+  const code = cleanCode(raw);
+  const msg = n => {
+    const m = document.getElementById('cp-msg'), form = document.getElementById('cp-form');
+    if (form) { form.hidden = false; form.style.display = 'flex'; }
+    if (m) { m.textContent = n; m.hidden = !n; }
+  };
+  if (!code) { msg('Type your coupon code first.'); return; }
+  const btn = document.getElementById('cp-apply');
+  if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  try {
+    const r = await getJSON('/api/subscribe', { method: 'POST', body: JSON.stringify({ action: 'coupon', plan: plan.id, code }) });
+    coupon = r.coupon;
+    keepInUrl(coupon.code);
+    render(st);
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Apply'; }
+    if (e.code === 'expired') { location.href = `login.html?next=${encodeURIComponent(location.pathname + location.search)}`; return; }
+    if (fromLink) keepInUrl(null);
+    msg(e.message);
+  }
 }
 
 function payArea(st, total) {
@@ -111,18 +194,23 @@ function payArea(st, total) {
   }
   if (wa) {
     return `
-    <button class="btn btn-block btn-fill mt24" id="pay">${WA_ICON}Subscribe on WhatsApp &middot; ${money(total)} a month</button>
+    <button class="btn btn-block btn-fill mt24" id="pay">${WA_ICON}Subscribe on WhatsApp &middot; ${coupon ? `${money(coupon.firstTotal)} first month` : `${money(total)} a month`}</button>
     <div class="note gold mt16"><b>Verified within 24 hours.</b> Send us the message on WhatsApp, pay by UPI, and your
       account is verified and ${esc(plan.name)} switched on within 24 hours of your payment.</div>
     <div class="note mt16" id="pay-msg" hidden></div>`;
   }
-  const later = st.startsAt
-    ? `<p class="dim mt16" style="font-size:12.5px">Your current ${st.current?.status === 'trialing' ? 'trial' : 'Pro period'} runs until
+  const period = st.current?.status === 'trialing' ? 'trial' : 'Pro period';
+  const later = coupon
+    ? `<p class="dim mt16" style="font-size:12.5px">The discounted first month (${money(coupon.firstTotal)}) is paid today${st.startsAt
+         ? ` and starts when your current ${period} ends on <b>${date(st.startsAt)}</b>` : ''}. From <b>${date(coupon.renewsFrom)}</b>
+         the normal ${money(total)} is charged each month. Your bank may ask you to approve the mandate now.</p>`
+    : st.startsAt
+    ? `<p class="dim mt16" style="font-size:12.5px">Your current ${period} runs until
          <b>${date(st.startsAt)}</b>, so the first monthly charge is on that day, not today. Your bank may ask you to
          approve the mandate now.</p>`
     : '';
   return `
-    <button class="btn btn-block btn-fill mt24" id="pay">Subscribe &middot; ${money(total)} a month</button>
+    <button class="btn btn-block btn-fill mt24" id="pay">Subscribe &middot; ${coupon ? `${money(coupon.firstTotal)} first month` : `${money(total)} a month`}</button>
     ${later}
     ${st.sales.mode === 'test' ? '<p class="dim mt16" style="font-size:12px">Test mode: use Razorpay\'s test card or UPI ID. No real money moves.</p>' : ''}
     <div class="note mt16" id="pay-msg" hidden></div>`;
@@ -158,7 +246,7 @@ function wire() {
     btn.textContent = 'Opening secure checkout…';
     try {
       const [co] = await Promise.all([
-        getJSON('/api/subscribe', { method: 'POST', body: JSON.stringify({ action: 'start', plan: plan.id }) }),
+        getJSON('/api/subscribe', { method: 'POST', body: JSON.stringify({ action: 'start', plan: plan.id, coupon: coupon?.code || null }) }),
         loadCheckout(),
       ]);
       const rzp = new window.Razorpay({
@@ -181,6 +269,7 @@ function wire() {
     } catch (e) {
       idle();
       if (e.code === 'expired') { location.href = `login.html?next=${encodeURIComponent(here)}`; return; }
+      if (e.code === 'coupon') { coupon = null; keepInUrl(null); render(st); }
       say(esc(e.message), 'warn');
     }
   });
@@ -228,13 +317,14 @@ function wireWhatsApp() {
     // open the tab inside the click, or the browser blocks it as a pop-up once we have awaited
     const tab = window.open('', '_blank');
     try {
-      const r = await getJSON('/api/subscribe', { method: 'POST', body: JSON.stringify({ action: 'whatsapp', plan: plan.id }) });
+      const r = await getJSON('/api/subscribe', { method: 'POST', body: JSON.stringify({ action: 'whatsapp', plan: plan.id, coupon: coupon?.code || null }) });
       if (tab && !tab.closed) { try { tab.opener = null; } catch { /* fine */ } tab.location.href = r.url; }
       sent(r, !tab);
     } catch (e) {
       tab?.close();
       btn.disabled = false; btn.innerHTML = label;
       if (e.code === 'expired') { location.href = `login.html?next=${encodeURIComponent(here)}`; return; }
+      if (e.code === 'coupon') { coupon = null; keepInUrl(null); render(st); }
       say(esc(e.message), 'warn');
     }
   });

@@ -10,8 +10,10 @@ import {
   inr, hasCap,
 } from '/js/pricing-data.js';
 
+// a coupon in this page's link (pricing.html?coupon=CODE) is carried to the checkout
+const linkCoupon = String(new URLSearchParams(location.search).get('coupon') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
 const buyHref = plan =>
-  plan.ctaHref ? plan.ctaHref : `buy.html?plan=${plan.id}&cycle=monthly`;
+  plan.ctaHref ? plan.ctaHref : `buy.html?plan=${plan.id}&cycle=monthly${linkCoupon ? `&coupon=${encodeURIComponent(linkCoupon)}` : ''}`;
 
 function priceBlock(plan) {
   if (plan.monthly === 0) {

@@ -257,6 +257,7 @@ S.subscription = () => {
       <div><dt>Price</dt><dd>${money(s.price)} a month</dd></div>
       <div><dt>GST (${Math.round(GST_RATE * 100)}%)</dt><dd>${money(s.gst)}</dd></div>
       <div><dt>Charged each month</dt><dd><b>${money(s.total)}</b></dd></div>
+      ${s.coupon ? `<div><dt>Coupon</dt><dd>${esc(s.coupon.code)} &middot; ${money(s.coupon.discount)} off the first month</dd></div>` : ''}
       <div><dt>Current period</dt><dd>${date(s.currentStart)} &ndash; ${date(s.currentEnd)}</dd></div>
       <div><dt>${A.upcoming ? 'Next charge' : s.status === 'trialing' ? 'Trial ends' : 'Ends on'}</dt><dd>${A.upcoming ? date(A.upcoming.date) : date(s.currentEnd)}</dd></div>
       <div><dt>Pays with</dt><dd>${m ? `${esc(m.label)}${m.detail ? ' &middot; ' + esc(m.detail) : ''}` : '<span class="muted">Saved when you subscribe</span>'}</dd></div>
@@ -310,7 +311,7 @@ S.orders = () => {
           ${A.orders.map(o => `<tr>
             <td class="mono">${esc(o.id)}</td>
             <td>${date(o.date)}<small>${time(o.date)}</small></td>
-            <td>${esc(o.item)}<small>${date(o.period[0], { year: undefined })} &ndash; ${date(o.period[1], { year: undefined })}</small></td>
+            <td>${esc(o.item)}<small>${date(o.period[0], { year: undefined })} &ndash; ${date(o.period[1], { year: undefined })}</small>${o.coupon ? `<small>Coupon ${esc(o.coupon)} &middot; saved ${money(o.discount)}</small>` : ''}</td>
             <td class="r mono">${money(o.total)}${o.gst ? `<small>incl. ${money(o.gst)} GST</small>` : ''}</td>
             <td>${o.status === 'failed' ? pill('Failed', 'warn') : o.status === 'refunded' ? pill('Refunded') : o.status === 'created' ? pill('Not paid') : pill(o.status === 'paid' ? 'Paid' : 'Completed', 'ok')}</td>
             <td class="r">${o.invoice ? `<button class="btn btn-sm" data-invoice="${esc(o.id)}">${ICON.down}PDF</button>` : '<span class="muted">No charge</span>'}</td>
@@ -352,7 +353,9 @@ function invoice(id) {
       b.gstin ? `GSTIN ${b.gstin}` : '', `Client ID ${A.profile.clientId}`].filter(Boolean).map(esc).join('<br>')}</div>
   </div>
   <table><thead><tr><th>Description</th><th>Period</th><th class="r">Amount</th></tr></thead><tbody>
-    <tr><td>EIMC ${esc(o.item)} subscription (SAC 998431)</td><td>${date(o.period[0])} &ndash; ${date(o.period[1])}</td><td class="r">${money(o.amount)}</td></tr>
+    <tr><td>EIMC ${esc(o.item)} subscription (SAC 998431)</td><td>${date(o.period[0])} &ndash; ${date(o.period[1])}</td><td class="r">${money(o.discount ? o.listPrice : o.amount)}</td></tr>
+    ${o.discount ? `<tr><td>Discount${o.coupon ? ` (coupon ${esc(o.coupon)})` : ''}</td><td></td><td class="r">&minus;${money(o.discount)}</td></tr>
+    <tr><td>Taxable value</td><td></td><td class="r">${money(o.amount)}</td></tr>` : ''}
     ${taxRows}
     <tr class="tot"><td>Total</td><td></td><td class="r">${money(o.total)}</td></tr>
   </tbody></table>

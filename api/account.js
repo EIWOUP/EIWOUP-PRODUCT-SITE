@@ -38,7 +38,7 @@ async function account(uid) {
        FROM subscriptions s JOIN plans pl ON pl.code = s.plan_code
       WHERE s.user_id = $1 AND s.is_current`, [uid]);
 
-  const [methods, devices, orders, tickets, logins, ideas, lic, notes, release, pending, sales] = await Promise.all([
+  const [methods, devices, orders, tickets, logins, ideas, lic, notes, release, pending, sales, coupons] = await Promise.all([
     many(`SELECT * FROM payment_methods WHERE user_id = $1 AND status <> 'removed' ORDER BY is_default DESC, created_at DESC`, [uid]),
     many(`SELECT * FROM devices WHERE user_id = $1 AND NOT revoked ORDER BY last_seen DESC`, [uid]),
     many(`SELECT o.*, i.invoice_no,
@@ -66,6 +66,10 @@ async function account(uid) {
            AND NOT EXISTS (SELECT 1 FROM subscriptions x WHERE x.provider_subscription_id = c.provider_subscription_id)
          ORDER BY c.created_at DESC LIMIT 1`, [uid]),
     salesOpen(),
+    // coupon codes this customer has used (the discount was on the first month)
+    many(`SELECT r.code, c.name, r.discount, r.status, r.subscription_id, coalesce(r.redeemed_at, r.reserved_at) AS at, o.order_no
+            FROM coupon_redemptions r JOIN coupons c ON c.id = r.coupon_id LEFT JOIN orders o ON o.id = r.order_id
+           WHERE r.user_id = $1 AND r.status IN ('redeemed', 'refunded') ORDER BY at DESC`, [uid]),
   ]);
 
   // ---- subscription (free plan if none)
@@ -87,6 +91,10 @@ async function account(uid) {
       autoRenew: s.auto_renew, cancelAtPeriodEnd: s.cancel_at_period_end,
       seats: s.seats || s.max_devices, trialUsed: trial || s.had_trial,
       gateway: s.gateway, live: !!(s.live_data && s.access_until),
+      coupon: (() => {
+        const c = coupons.find(x => String(x.subscription_id) === String(s.id) && x.status === 'redeemed');
+        return c ? { code: c.code, name: c.name, discount: num(c.discount) } : null;
+      })(),
     };
   } else {
     const end = plus(now);
@@ -137,17 +145,23 @@ async function account(uid) {
       item: itemName(o.plan_code, o.billing_cycle, o.description),
       period: [iso(o.period_start || o.created_at), iso(o.period_end || plus(o.created_at))],
       amount: num(o.amount) - num(o.discount), gst: num(o.gst_amount), total: num(o.total),
+      listPrice: num(o.amount), discount: num(o.discount), coupon: o.coupon_code || null,
       method: o.paid_with || '—', status: o.status,
     })),
+    coupons: coupons.map(c => ({ code: c.code, name: c.name, discount: num(c.discount), status: c.status, date: iso(c.at), order: c.order_no || null })),
     // the next charge Razorpay will really make (nothing for a trial, Free, or an ending plan)
-    upcoming: pending
+    upcoming: pending && pending.first_paise
+      ? { date: iso(pending.first_start || now), item: `Pro — first month (coupon ${pending.coupon_code})`,
+          amount: r2(num(pending.price) - num(pending.discount)),
+          gst: r2(pending.first_paise / 100 - (num(pending.price) - num(pending.discount))), total: pending.first_paise / 100 }
+      : pending
       ? { date: iso(pending.starts_at || now), item: 'Pro — monthly', amount: num(pending.price),
           gst: r2(pending.amount_paise / 100 - num(pending.price)), total: pending.amount_paise / 100 }
       : sub.gateway && sub.autoRenew && !sub.cancelAtPeriodEnd && ['active', 'past_due'].includes(sub.status)
         ? { date: sub.currentEnd, item: `${s.plan_name} — monthly`, amount: num(s.price),
             gst: r2(paiseOf(s.price) / 100 - num(s.price)), total: paiseOf(s.price) / 100 }
         : null,
-    pending: pending ? { startsAt: iso(pending.starts_at), confirming: !pending.starts_at } : null,
+    pending: pending ? { startsAt: iso(pending.starts_at), confirming: !pending.starts_at || !!pending.first_paise } : null,
     sales: { on: sales.on, mode: sales.mode, message: sales.message },
     notifications: notes.map(n => ({
       id: `note-${n.id}`, channel: n.channel, title: n.title, body: n.body || '', read: n.is_read, created: iso(n.created_at),

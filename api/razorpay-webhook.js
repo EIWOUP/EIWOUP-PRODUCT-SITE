@@ -14,7 +14,7 @@
    answered 500, so Razorpay delivers it again later. */
 import crypto from 'node:crypto';
 import { one, q } from './_db.js';
-import { applyGateway, applyRefund } from './_billing.js';
+import { applyGateway, applyRefund, upfrontPayment } from './_billing.js';
 import { webhookSignatureOk } from './_razorpay.js';
 
 const json = (status, data) => new Response(JSON.stringify(data), {
@@ -49,7 +49,9 @@ export async function POST(request) {
     let r;
     const at = ev.created_at ? new Date(Number(ev.created_at) * 1000) : new Date();
     if (name.startsWith('subscription.') && sub) {
-      r = await applyGateway({ entity: sub, payment, eventAt: at, charge: name === 'subscription.charged' ? 'always' : 'full' });
+      // a coupon checkout pays its first month up front; that payment may come without the event
+      const pay = payment || (name === 'subscription.authenticated' ? await upfrontPayment(sub) : null);
+      r = await applyGateway({ entity: sub, payment: pay, eventAt: at, charge: name === 'subscription.charged' ? 'always' : 'full' });
     } else if (name === 'refund.processed') {
       r = await applyRefund({ payment, refund });
     } else {

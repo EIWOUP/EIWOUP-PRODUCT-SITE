@@ -8,10 +8,15 @@
      * someone whose paid days (or trial) still run is never charged twice: the new subscription
        starts when those days end (Razorpay's start_at);
      * cancelling is final at Razorpay (it cannot be undone), so "keep my subscription" after a
-       cancel means subscribing again, which starts when the paid period ends. */
+       cancel means subscribing again, which starts when the paid period ends;
+     * a coupon (api/_coupons.js) discounts the FIRST month only. Razorpay cannot change a running
+       subscription's price for UPI mandates, so the discounted month is charged up front as an
+       add-on in the authorisation payment, and the full-price subscription starts one month
+       later (start_at). The first month is booked here as an order with discount + coupon. */
 import crypto from 'node:crypto';
 import { one, q, tx } from './_db.js';
 import { GatewayError, configured, mode, rzp } from './_razorpay.js';
+import { checkCoupon, couponMessage } from './_coupons.js';
 
 export const GST_PCT = 18;
 /* ₹299.00 -> 35282 paise (299 + 18 %), in whole paise so it matches orders.total exactly */
@@ -89,7 +94,7 @@ export async function buyState(uid) {
   const now = Date.now();
   const st = { current: s, pending, canBuy: true, reason: null, message: null, startsAt: null, cancelFirst: null };
   if (pending) {
-    return { ...st, canBuy: false, reason: 'scheduled', message: pending.starts_at
+    return { ...st, canBuy: false, reason: 'scheduled', message: pending.starts_at && !pending.first_paise
       ? `You are already subscribed: Pro continues on ${istDate(pending.starts_at)}, with the first charge that day.`
       : 'Your payment is being confirmed by your bank. Pro switches on as soon as it is.' };
   }
@@ -106,8 +111,23 @@ export async function buyState(uid) {
 
 export const istDate = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
+/* the same day next month (31 Jan -> 28/29 Feb), to the second, like Razorpay's monthly cycle */
+export function plusMonth(d) {
+  const a = new Date(Math.floor(new Date(d).getTime() / 1000) * 1000);
+  const day = a.getUTCDate();
+  const b = new Date(a); b.setUTCDate(1); b.setUTCMonth(b.getUTCMonth() + 1);
+  const last = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + 1, 0)).getUTCDate();
+  b.setUTCDate(Math.min(day, last));
+  return b;
+}
+
+const releaseCoupons = (c, where, params) => c.query(
+  `UPDATE coupon_redemptions SET status = 'released', released_at = now()
+    WHERE status = 'reserved' AND id IN (SELECT redemption_id FROM checkouts WHERE redemption_id IS NOT NULL AND ${where})`, params);
+
 /* ---------------------------------------------------------------- open a checkout */
-export async function startCheckout(uid, planCode) {
+/* coupon: an optional code. ip / ua: for the coupon's record. */
+export async function startCheckout(uid, planCode, { coupon = null, ip = null, ua = null } = {}) {
   const plan = await one(`SELECT * FROM plans WHERE code = $1 AND is_sellable AND price_monthly > 0`, [planCode]);
   if (!plan) throw new BillingError('That plan cannot be bought.', 'plan');
   const st = await buyState(uid);
@@ -115,46 +135,98 @@ export async function startCheckout(uid, planCode) {
   let gp = await gatewayPlan(plan);
   const startsAt = st.startsAt ? new Date(Math.floor(st.startsAt.getTime() / 1000) * 1000) : null;
 
+  // ---- coupon: checked first (logged as an attempt), held for this checkout further down
+  let cp = null;
+  if (coupon) {
+    const r = await checkCoupon(uid, plan.code, coupon, { ip, ua });
+    if (!r.ok) throw new BillingError(r.message, 'coupon');
+    cp = r.coupon;
+  }
+
   const reuse = await one(
-    `SELECT * FROM checkouts WHERE user_id = $1 AND status = 'created' AND mode = $2 AND provider_plan_id = $3
-        AND starts_at IS NOT DISTINCT FROM $4 AND created_at > now() - make_interval(mins => $5)
-      ORDER BY created_at DESC LIMIT 1`, [uid, mode(), gp.provider_plan_id, startsAt, REUSE_MINUTES]);
+    `SELECT c.* FROM checkouts c
+       LEFT JOIN coupon_redemptions r ON r.id = c.redemption_id
+      WHERE c.user_id = $1 AND c.status = 'created' AND c.mode = $2 AND c.provider_plan_id = $3
+        AND c.created_at > now() - make_interval(mins => $5)
+        AND c.coupon_id IS NOT DISTINCT FROM $6::bigint
+        AND CASE WHEN $6::bigint IS NULL THEN c.starts_at IS NOT DISTINCT FROM $4
+                 ELSE r.status = 'reserved' AND c.discount = $7 AND (c.first_start = $4 OR ($4 IS NULL AND c.first_start > now() - make_interval(mins => $5))) END
+      ORDER BY c.created_at DESC LIMIT 1`,
+    [uid, mode(), gp.provider_plan_id, startsAt, REUSE_MINUTES, cp?.id ?? null, cp?.discount ?? 0]);
   if (reuse) return { checkout: reuse, plan };
   // each new checkout is a subscription created at Razorpay: a script must not be able to make thousands
   const recent = await one(`SELECT count(*)::int AS n FROM checkouts WHERE user_id = $1 AND created_at > now() - interval '1 hour'`, [uid]);
   if (recent.n >= CHECKOUTS_PER_HOUR) throw new BillingError('Too many checkouts were opened in the last hour. Try again later, or write to support@eimc.app.', 'busy', 429);
 
-  if (st.cancelFirst) await cancelAtGateway(st.cancelFirst, false);
-  const u = await one(`SELECT client_id FROM users WHERE id = $1`, [uid]);
-  const body = {
-    plan_id: gp.provider_plan_id, total_count: TOTAL_COUNT, quantity: 1, customer_notify: 1,
-    expire_by: Math.floor(Date.now() / 1000) + CHECKOUT_MINUTES * 60,
-    notes: { user_id: String(uid), client_id: String(u.client_id), plan_code: plan.code },
-  };
-  if (startsAt) body.start_at = Math.floor(startsAt.getTime() / 1000);
+  // hold one use of the coupon (locked in the database: two buyers cannot both take the last use)
+  let hold = null, firstStart = null, billFrom = startsAt;
+  if (cp) {
+    hold = await one(`SELECT * FROM eimc.coupon_reserve($1, $2, $3, $4, $5, $6, $7)`,
+      [cp.code, uid, plan.code, mode(), CHECKOUT_MINUTES, ip, ua ? String(ua).slice(0, 300) : null]);
+    if (hold.result !== 'OK') throw new BillingError(couponMessage(hold.result), 'coupon');
+    firstStart = startsAt || new Date(Math.floor(Date.now() / 1000) * 1000);
+    billFrom = plusMonth(firstStart);
+  }
+  const firstPaise = hold ? paiseOf(hold.final_price) : null;
+
   let sub;
   try {
-    sub = await rzp('POST', '/subscriptions', body);
+    if (st.cancelFirst) await cancelAtGateway(st.cancelFirst, false);
+    const u = await one(`SELECT client_id FROM users WHERE id = $1`, [uid]);
+    const body = {
+      plan_id: gp.provider_plan_id, total_count: TOTAL_COUNT, quantity: 1, customer_notify: 1,
+      expire_by: Math.floor(Date.now() / 1000) + CHECKOUT_MINUTES * 60,
+      notes: { user_id: String(uid), client_id: String(u.client_id), plan_code: plan.code, ...(hold ? { coupon: hold.code } : {}) },
+    };
+    if (billFrom) body.start_at = Math.floor(billFrom.getTime() / 1000);
+    if (hold) {
+      body.addons = [{ item: { name: `First month, coupon ${hold.code}`, amount: firstPaise, currency: 'INR' } }];
+    }
+    try {
+      sub = await rzp('POST', '/subscriptions', body);
+    } catch (e) {
+      // a stored plan Razorpay no longer knows (deleted there, or another Razorpay account): forget it, make it again
+      if (!(e instanceof GatewayError) || e.status !== 400 || !/does not exist|invalid plan/i.test(e.message)) throw e;
+      await q(`DELETE FROM gateway_plans WHERE provider_plan_id = $1`, [gp.provider_plan_id]);
+      gp = await gatewayPlan(plan);
+      sub = await rzp('POST', '/subscriptions', { ...body, plan_id: gp.provider_plan_id });
+    }
   } catch (e) {
-    // a stored plan Razorpay no longer knows (deleted there, or another Razorpay account): forget it, make it again
-    if (!(e instanceof GatewayError) || e.status !== 400 || !/does not exist|invalid plan/i.test(e.message)) throw e;
-    await q(`DELETE FROM gateway_plans WHERE provider_plan_id = $1`, [gp.provider_plan_id]);
-    gp = await gatewayPlan(plan);
-    sub = await rzp('POST', '/subscriptions', { ...body, plan_id: gp.provider_plan_id });
+    if (hold?.redemption_id) await q(`UPDATE coupon_redemptions SET status = 'released', released_at = now() WHERE id = $1 AND status = 'reserved'`, [hold.redemption_id]).catch(() => {});
+    throw e;
   }
 
   const { checkout, replaced } = await tx(async c => {
+    await releaseCoupons(c, `user_id = $1 AND status = 'created'`, [uid]);
     const old = await c.query(`UPDATE checkouts SET status = 'replaced' WHERE user_id = $1 AND status = 'created'
                                RETURNING provider_subscription_id`, [uid]);
     const row = await c.query(
-      `INSERT INTO checkouts (user_id, plan_code, mode, provider_subscription_id, provider_plan_id, price, amount_paise, starts_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [uid, plan.code, mode(), sub.id, gp.provider_plan_id, plan.price_monthly, gp.amount_paise, startsAt]);
+      `INSERT INTO checkouts (user_id, plan_code, mode, provider_subscription_id, provider_plan_id, price, amount_paise, starts_at,
+                              coupon_id, coupon_code, redemption_id, discount, first_paise, first_start)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
+      [uid, plan.code, mode(), sub.id, gp.provider_plan_id, plan.price_monthly, gp.amount_paise,
+       billFrom, hold?.coupon_id ?? null, hold?.code ?? null, hold?.redemption_id ?? null, hold ? hold.discount : 0,
+       firstPaise, firstStart]);
+    if (hold) {
+      await c.query(`UPDATE coupon_redemptions SET checkout_id = $2, final_paise = $3 WHERE id = $1`,
+        [hold.redemption_id, row.rows[0].id, firstPaise]);
+    }
     return { checkout: row.rows[0], replaced: old.rows.map(r => r.provider_subscription_id) };
   });
   // an older tab must not be able to pay a checkout that was replaced (best effort: it expires anyway)
   for (const id of replaced) rzp('POST', `/subscriptions/${id}/cancel`, { cancel_at_cycle_end: false }).catch(() => {});
   return { checkout, plan };
+}
+
+/* A coupon checkout's up-front payment, when an event arrives without it (subscription.authenticated
+   carries only the subscription): read it from the subscription's paid invoice. null when none. */
+export async function upfrontPayment(entity) {
+  if (!entity?.id || entity.status !== 'authenticated') return null;
+  const co = await one(`SELECT first_paise FROM checkouts WHERE provider_subscription_id = $1 AND first_paise IS NOT NULL`, [entity.id]);
+  if (!co) return null;
+  const inv = await rzp('GET', `/invoices?subscription_id=${encodeURIComponent(entity.id)}`).catch(() => null);
+  const paid = (inv?.items || []).find(i => i.status === 'paid' && i.payment_id);
+  return paid ? rzp('GET', `/payments/${encodeURIComponent(paid.payment_id)}?expand[]=card`).catch(() => null) : null;
 }
 
 /* ---------------------------------------------------------------- cancel at Razorpay */
@@ -210,8 +282,10 @@ export async function applyGateway({ entity, payment = null, eventAt = new Date(
     const paid = Number(entity.paid_count || 0);
     const before = row?.status || null;
     let created = false;
+    // a coupon checkout's first month is paid up front, before Razorpay's own first charge
+    const upfront = !row && co?.first_paise && payment?.status === 'captured' && Number(payment.amount) >= Number(co.first_paise);
 
-    if (!row && (gw === 'active' || paid > 0)) {
+    if (!row && (gw === 'active' || paid > 0 || upfront)) {
       // ---- first charge: this becomes the customer's subscription
       const plan = (await c.query(`SELECT * FROM plans WHERE code = $1`, [co.plan_code])).rows[0];
       await c.query(`UPDATE subscriptions SET is_current = false, status = CASE WHEN status = 'trialing' THEN 'expired' ELSE status END
@@ -220,18 +294,23 @@ export async function applyGateway({ entity, payment = null, eventAt = new Date(
         `INSERT INTO subscriptions (user_id, plan_code, billing_cycle, status, price, started_at, current_period_start,
                                     current_period_end, auto_renew, provider, provider_subscription_id, seats, next_cycle, provider_event_at)
          VALUES ($1, $2, 'monthly', $3, $4, now(), $5, $6, $7, 'razorpay', $8, $9, 'monthly', $10) RETURNING *`,
-        [userId, co.plan_code, ourStatus(gw, null), co.price, ts(entity.current_start) || new Date(),
-         ts(entity.current_end), ['active', 'pending'].includes(gw), sid, plan.max_devices, eventAt])).rows[0];
+        upfront && !(gw === 'active' || paid > 0)
+          ? [userId, co.plan_code, 'active', co.price, co.first_start || new Date(), co.starts_at, true, sid, plan.max_devices, eventAt]
+          : [userId, co.plan_code, ourStatus(gw, null), co.price, ts(entity.current_start) || new Date(),
+             ts(entity.current_end), ['active', 'pending'].includes(gw), sid, plan.max_devices, eventAt])).rows[0];
       await c.query(`INSERT INTO licences (user_id, licence_key, max_devices, last_issued_at) VALUES ($1, $2, $3, now())
                      ON CONFLICT (user_id) DO UPDATE SET max_devices = GREATEST(licences.max_devices, EXCLUDED.max_devices)`,
         [userId, licenceKey(), plan.max_devices]);
       await c.query(`UPDATE checkouts SET status = 'active' WHERE id = $1`, [co.id]);
       await c.query(`INSERT INTO audit_log (user_id, actor, action, details) VALUES ($1, 'razorpay', 'subscription.started', $2)`,
-        [userId, JSON.stringify({ provider_subscription_id: sid, plan: co.plan_code, price: Number(co.price), status: row.status })]);
+        [userId, JSON.stringify({ provider_subscription_id: sid, plan: co.plan_code, price: Number(co.price), status: row.status,
+          ...(co.coupon_code ? { coupon: co.coupon_code, discount: Number(co.discount) } : {}) })]);
       created = true;
     } else if (!row) {
       // ---- not charged yet: only the checkout moves (mandate set up, expired, cancelled)
       if (CHECKOUT_STATUS[gw]) await c.query(`UPDATE checkouts SET status = $2 WHERE id = $1 AND status <> 'active'`, [co.id, CHECKOUT_STATUS[gw]]);
+      // a dropped coupon checkout gives its coupon use back
+      if (['cancelled', 'expired'].includes(CHECKOUT_STATUS[gw])) await releaseCoupons(c, `id = $1`, [co.id]);
       return { result: `applied: checkout ${CHECKOUT_STATUS[gw] || 'unchanged'}`, userId };
     } else if (!(row.provider_event_at && eventAt < row.provider_event_at)) {
       // ---- a live subscription: follow Razorpay (periods only ever move forward)
@@ -252,7 +331,8 @@ export async function applyGateway({ entity, payment = null, eventAt = new Date(
     // ---- the payment that came with it
     let booked = null;
     if (payment?.id) {
-      const amountOk = charge === 'always' || Number(payment.amount) >= Number(co?.amount_paise || 1);
+      const amountOk = charge === 'always' || Number(payment.amount) >= Number(co?.amount_paise || 1)
+        || (co?.first_paise && Number(payment.amount) >= Number(co.first_paise));
       if (payment.status === 'captured' && amountOk) booked = await bookPayment(c, { userId, row, entity, payment, co });
       else if (payment.status === 'failed') booked = await bookFailure(c, { userId, row, payment, co });
     }
@@ -276,17 +356,29 @@ export async function applyGateway({ entity, payment = null, eventAt = new Date(
 async function bookPayment(c, { userId, row, entity, payment, co }) {
   if ((await c.query(`SELECT 1 FROM payments WHERE provider_payment_id = $1`, [payment.id])).rowCount) return 'already booked';
   const amount = Number(payment.amount);                              // paise, incl. GST
-  const price = co && paiseOf(co.price) === amount ? Number(co.price) : r2(amount / (100 + GST_PCT));
+  // the coupon's discounted first month (charged once, up front), or a normal month
+  const hold = co?.redemption_id
+    ? (await c.query(`SELECT * FROM coupon_redemptions WHERE id = $1 FOR UPDATE`, [co.redemption_id])).rows[0] : null;
+  const first = !!(hold && !hold.order_id && hold.status !== 'refunded' && co.first_paise && amount === Number(co.first_paise));
+  const price = first ? Number(co.price) : co && paiseOf(co.price) === amount ? Number(co.price) : r2(amount / (100 + GST_PCT));
+  const discount = first ? Number(co.discount) : 0;
   const at = ts(payment.created_at) || new Date();
   const methodId = await saveMethod(c, userId, payment);
   if (methodId) await c.query(`UPDATE subscriptions SET payment_method_id = $2 WHERE id = $1`, [row.id, methodId]);
   const planName = (await c.query(`SELECT name FROM plans WHERE code = $1`, [row.plan_code])).rows[0]?.name || row.plan_code;
   const o = (await c.query(
-    `INSERT INTO orders (user_id, subscription_id, plan_code, billing_cycle, description, amount, status, provider_order_id,
-                         created_at, period_start, period_end)
-     VALUES ($1, $2, $3, 'monthly', $4, $5, 'paid', $6, $7, $8, $9) RETURNING id, amount, discount, gst_amount, total`,
-    [userId, row.id, row.plan_code, `${planName} plan - monthly`, price, payment.order_id || null, at,
-     ts(entity.current_start), ts(entity.current_end)])).rows[0];
+    `INSERT INTO orders (user_id, subscription_id, plan_code, billing_cycle, description, amount, discount, coupon_code, coupon_id,
+                         status, provider_order_id, created_at, period_start, period_end)
+     VALUES ($1, $2, $3, 'monthly', $4, $5, $6, $7, $8, 'paid', $9, $10, $11, $12) RETURNING id, amount, discount, gst_amount, total`,
+    [userId, row.id, row.plan_code, `${planName} plan - monthly${first ? ' (first month, coupon)' : ''}`, price, discount,
+     first ? hold.code : null, first ? hold.coupon_id : null, payment.order_id || null, at,
+     first ? co.first_start : ts(entity.current_start), first ? co.starts_at : ts(entity.current_end)])).rows[0];
+  if (first) {
+    await c.query(`UPDATE coupon_redemptions SET status = 'redeemed', redeemed_at = $2, order_id = $3, subscription_id = $4,
+                          final_paise = $5, expires_at = NULL WHERE id = $1`, [hold.id, at, o.id, row.id, amount]);
+    await c.query(`INSERT INTO audit_log (user_id, actor, action, details) VALUES ($1, 'razorpay', 'coupon.redeemed', $2)`,
+      [userId, JSON.stringify({ coupon: hold.code, coupon_id: Number(hold.coupon_id), order_id: Number(o.id), discount, paid: amount / 100 })]);
+  }
   await c.query(`INSERT INTO payments (order_id, user_id, payment_method_id, amount, status, provider, provider_payment_id, paid_at)
                  VALUES ($1, $2, $3, $4, 'captured', 'razorpay', $5, $6)`, [o.id, userId, methodId, amount / 100, payment.id, at]);
   await c.query(
@@ -358,6 +450,7 @@ export async function applyRefund({ payment, refund }) {
       await c.query(`UPDATE payments SET status = 'refunded' WHERE id = $1`, [p.id]);
       await c.query(`UPDATE orders SET status = 'refunded' WHERE id = $1`, [p.order_id]);
       await c.query(`UPDATE invoices SET status = 'refunded' WHERE order_id = $1`, [p.order_id]);
+      await c.query(`UPDATE coupon_redemptions SET status = 'refunded', refunded_at = now() WHERE order_id = $1 AND status = 'redeemed'`, [p.order_id]);
     }
     await c.query(`INSERT INTO audit_log (user_id, actor, action, details) VALUES ($1, 'razorpay', 'payment.refunded', $2)`,
       [p.user_id, JSON.stringify({ provider_payment_id: pid, refund_id: refund?.id || null, refunded: refunded / 100, full })]);
