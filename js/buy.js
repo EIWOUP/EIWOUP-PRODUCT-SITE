@@ -39,7 +39,11 @@ let st = null;    // the last /api/subscribe answer
 let coupon = null; // the applied coupon's terms (from /api/subscribe { action: 'coupon' })
 const cleanCode = v => String(v || '').replace(/\s+/g, '').toUpperCase().slice(0, 32);
 const linkCode = cleanCode(q.get('coupon'));
+let draft = linkCode;  // what the coupon input shows (emptied by Remove coupon)
 const here = `buy.html?plan=${plan?.id || asked || 'pro'}${linkCode ? `&coupon=${encodeURIComponent(linkCode)}` : ''}`;
+// the coupon input (top-level code below renders before the later declarations run)
+const INPUT_STYLE = 'flex:1;min-width:0;height:46px;padding:0 14px;border-radius:11px;border:1px solid var(--line);'
+  + 'background:rgb(var(--g0) / .6);color:var(--bone);font:400 14.5px/1.4 var(--sans);outline:none;text-transform:uppercase';
 
 async function getJSON(url, opts) {
   const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -111,8 +115,6 @@ function render(st) {
 }
 
 /* ── coupon code ──────────────────────────────────────────────────── */
-const INPUT_STYLE = 'flex:1;min-width:0;height:46px;padding:0 14px;border-radius:11px;border:1px solid var(--line);'
-  + 'background:rgb(var(--g0) / .6);color:var(--bone);font:400 14.5px/1.4 var(--sans);outline:none;text-transform:uppercase';
 
 function couponArea(st) {
   if (!st?.signedIn || !st.sales?.on || !st.canBuy) return '';
@@ -126,7 +128,7 @@ function couponArea(st) {
       style="background:none;border:0;padding:0;font:inherit;cursor:pointer">Have a coupon code?</button></p>
     <form id="cp-form" class="mt16" hidden novalidate style="display:flex;gap:10px">
       <input id="cp-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" autocapitalize="characters"
-        placeholder="Coupon code" aria-label="Coupon code" style="${INPUT_STYLE}" value="${esc(linkCode)}">
+        placeholder="Coupon code" aria-label="Coupon code" style="${INPUT_STYLE}" value="${esc(draft)}">
       <button class="btn" type="submit" id="cp-apply">Apply</button>
     </form>
     <div class="note warn mt16" id="cp-msg" hidden></div>`;
@@ -142,7 +144,7 @@ function wireCoupon() {
   });
   if (form) form.style.display = form.hidden ? 'none' : 'flex';
   form?.addEventListener('submit', e => { e.preventDefault(); applyCoupon(document.getElementById('cp-code').value); });
-  document.getElementById('cp-remove')?.addEventListener('click', () => { coupon = null; keepInUrl(null); render(st); });
+  document.getElementById('cp-remove')?.addEventListener('click', () => { coupon = null; draft = ''; keepInUrl(null); render(st); });
 }
 
 function keepInUrl(code) {
