@@ -23,14 +23,13 @@ mountThemeToggle();
 mountNotices();
 
 /* ── live Pro price in the page text ─────────────────────────────────
-   <span data-price="pro">299</span> and data-price="pro-list" are filled
-   from the database prices (js/pricing-data.js -> /api/plans), so an
+   <span data-price="pro">199</span> is filled from the database price (js/pricing-data.js -> /api/plans), so an
    admin price change reaches the copy too. Loaded without blocking. */
 if (document.querySelector('[data-price], [data-price-count]')) {
   import('/js/pricing-data.js').then(({ planById, inr }) => {
     const pro = planById('pro');
     if (!pro) return;
-    const val = { pro: pro.monthly, 'pro-list': pro.listPrice || pro.monthly };
+    const val = { pro: pro.monthly };
     $$('[data-price]').forEach(n => { const v = val[n.dataset.price]; if (v != null) n.textContent = inr(v); });
     $$('[data-price-count]').forEach(n => {
       const v = val[n.dataset.priceCount];

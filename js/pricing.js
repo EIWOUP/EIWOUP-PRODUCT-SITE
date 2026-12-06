@@ -20,15 +20,10 @@ function priceBlock(plan) {
     return `<div class="plan-px"><span class="amt">Free</span></div>
             <div class="plan-sub">No card, no expiry</div>`;
   }
-  const was = plan.listPrice
-    ? `<s style="opacity:.55;font-size:20px;font-weight:600;margin-right:8px">${CURRENCY}${inr(plan.listPrice)}</s>` : '';
-  const sub = plan.listPrice
-    ? `<b>Launch price</b> for our first customers &mdash; regular price ${CURRENCY}${inr(plan.listPrice)}`
-    : '+ GST';
   return `<div class="plan-px">
-            ${was}<span class="cur">${CURRENCY}</span><span class="amt">${inr(plan.monthly)}</span><span class="per">/ month</span>
+            <span class="cur">${CURRENCY}</span><span class="amt">${inr(plan.monthly)}</span><span class="per">/ month</span>
           </div>
-          <div class="plan-sub">${sub}</div>`;
+          <div class="plan-sub">+ GST</div>`;
 }
 
 function card(plan, compact) {

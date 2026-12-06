@@ -81,7 +81,7 @@ export function renderRivals(host) {
           </td>
           <td class="rv-p">
             <b class="num">${money(elite.monthly)}</b><span>/ month</span>
-            <p>Launch price (regular ${money(pro.listPrice || pro.monthly)}) &middot; live market data included</p>
+            <p>One price, plus GST &middot; live market data included</p>
           </td>
           <td class="rv-d">
             <span class="rv-tag yes">Built for NIFTY 50</span>

@@ -81,13 +81,13 @@ function render(st) {
 
   host.innerHTML = `
     <div class="kicker plain">Checkout &middot; Monthly</div>
-    <h1 class="d2">EIMC ${esc(plan.name)}${plan.listPrice ? ' <em>at the launch price</em>' : ''}</h1>
+    <h1 class="d2">EIMC ${esc(plan.name)}</h1>
     <p class="lede mt24">${esc(plan.blurb)}</p>
 
     <div class="box mt32">
       <div class="brow"><span class="k">Plan</span><span class="v">EIMC ${esc(plan.name)}</span></div>
       <div class="brow"><span class="k">Billing</span><span class="v">${wa ? 'Monthly, renewed on WhatsApp' : 'Monthly, renews by itself'}</span></div>
-      <div class="brow"><span class="k">Price</span><span class="v">${money(net)} / month${plan.listPrice ? ` <s class="dim">${money(plan.listPrice)}</s>` : ''}</span></div>
+      <div class="brow"><span class="k">Price</span><span class="v">${money(net)} / month</span></div>
       ${c ? `
       <div class="brow"><span class="k">Coupon <b>${esc(c.code)}</b>${c.name ? ` &middot; ${esc(c.name)}` : ''}</span><span class="v">&minus;${money(c.discount)} first month</span></div>
       <div class="brow"><span class="k">GST (${Math.round(GST_RATE * 100)}%)</span><span class="v">${money(firstGst)}</span></div>

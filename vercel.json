@@ -3,6 +3,10 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "regions": ["sin1"],
+  "redirects": [
+    { "source": "/offer.html", "destination": "/pricing.html", "permanent": true },
+    { "source": "/offer", "destination": "/pricing.html", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/api/((?!plans$|app/status$).*)",

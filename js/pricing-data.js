@@ -4,7 +4,7 @@
    Change a number in this file and all pages follow.
 
    Plans on sale: Free (demo data) and Pro (everything, live data).
-   Pro is on a launch price (monthly) with the regular price in listPrice.
+   Every plan has one price (monthly). Discounts come only from coupon codes.
    The numbers below are the fallback: the live values come from the
    database (/api/plans, edited in EIMC-Admin) and overwrite them.
    The capability keys are EIMC's own, from license_server/plans.py.
@@ -57,12 +57,10 @@ export const PLANS = [
     id: 'pro',
     name: 'Pro',
     blurb: 'Everything EIMC does, on live NSE, BSE and MCX market data. No broker account, no daily token.',
-    monthly: 299,           // launch price for the first customers
-    listPrice: 499,         // the regular price after the launch offer
+    monthly: 199,
     caps: ALL,
     demoOnly: false,
     liveData: true,
-    flag: 'Launch price',
     trial: true,
     cta: 'Start 1-day free trial',
     highlights: [
@@ -84,7 +82,7 @@ export const PLANS = [
 
 /* ── the plans from the database ──────────────────────────────────
    /api/plans returns the plans EIMC-Admin has ON SALE, in its Order:
-   name, price, regular price, description, PCs, live data, features.
+   name, price, description, PCs, live data, features.
    That list replaces the one above, so a plan created, renamed, hidden
    or re-ordered in the admin is created, renamed, hidden or re-ordered
    here too. The two plans above are only templates for what the admin
@@ -107,8 +105,6 @@ async function loadLive() {
       const base = PLANS.find(p => p.id === row.code) || (paid ? TEMPLATE.paid : TEMPLATE.free);
       const plan = { ...base, id: row.code, name: row.name || base.name, highlights: [...base.highlights] };
       plan.monthly = Number.isFinite(row.monthly) ? row.monthly : base.monthly;
-      plan.listPrice = Number.isFinite(row.listPrice) && row.listPrice > plan.monthly ? row.listPrice : undefined;
-      plan.flag = plan.listPrice ? (base.flag || 'Launch price') : undefined;
       if (row.description) plan.blurb = row.description;
       if (Array.isArray(row.features) && row.features.length) plan.caps = CAPS.map(c => c.key).filter(k => row.features.includes(k));
       if (Number.isFinite(row.devices)) plan.devices = row.devices;
