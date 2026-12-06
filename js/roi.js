@@ -68,7 +68,7 @@ export function renderROI(host) {
           <div class="roi-tr"><i style="--w:100%"></i></div>
         </div>
         <div class="roi-bar on">
-          <div class="roi-bl"><span>A month of <b id="roi-pname">Pro</b></span><b class="num" id="roi-cost">₹299</b></div>
+          <div class="roi-bl"><span>A month of <b id="roi-pname">Pro</b></span><b class="num" id="roi-cost">₹499</b></div>
           <div class="roi-tr"><i id="roi-w" style="--w:77%"></i></div>
         </div>
       </div>

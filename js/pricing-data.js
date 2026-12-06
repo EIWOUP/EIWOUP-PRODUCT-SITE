@@ -57,7 +57,7 @@ export const PLANS = [
     id: 'pro',
     name: 'Pro',
     blurb: 'Everything EIMC does, on live NSE, BSE and MCX market data. No broker account, no daily token.',
-    monthly: 199,
+    monthly: 499,
     caps: ALL,
     demoOnly: false,
     liveData: true,
