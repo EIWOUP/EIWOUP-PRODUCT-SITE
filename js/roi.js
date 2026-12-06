@@ -51,7 +51,7 @@ export function renderROI(host) {
       <div class="roi-field">
         <label>Plan</label>
         <div class="seg" id="roi-plan">
-          ${paid.map((p, i) => `<button type="button" class="${p.id === 'pro' ? 'on' : ''}" data-plan="${p.id}">${p.name}</button>`).join('')}
+          ${paid.map((p, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-plan="${p.id}">${p.name}</button>`).join('')}
         </div>
       </div>
     </div>
@@ -86,7 +86,7 @@ export function renderROI(host) {
     pname: $('#roi-pname'), verdict: $('#roi-verdict'),
   };
 
-  const state = { lot: LOTS[0].lot, sym: LOTS[0].sym, lots: 1, plan: 'pro', cycle: 'monthly' };
+  const state = { lot: LOTS[0].lot, sym: LOTS[0].sym, lots: 1, plan: PLANS.find(p => p.monthly > 0)?.id || 'pro', cycle: 'monthly' };
 
   /* A single stop-out we compare against. 30 points is deliberately
      modest for an intraday index trade — the argument should hold at

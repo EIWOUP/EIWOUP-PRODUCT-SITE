@@ -15,18 +15,20 @@
    customer pays by UPI there and EIMC switches Pro on within 24 hours.
    ════════════════════════════════════════════════════════════════════ */
 
-import { PLANS, inr, CURRENCY, GST_RATE, TRIAL_DAYS, CAPS, hasCap } from '/js/pricing-data.js';
+import { PLANS, inr, CURRENCY, GST_RATE, TRIAL_DAYS, CAPS, hasCap, mainPlan } from '/js/pricing-data.js';
 import { signedIn } from '/js/auth.js';
 
 const q = new URLSearchParams(location.search);
-const plan = PLANS.find(p => p.id === (q.get('plan') || 'pro').toLowerCase()) || null;
+// the plan asked for if it is on sale; otherwise (no plan, or one the admin has hidden) the headline paid plan
+const asked = (q.get('plan') || '').toLowerCase();
+const plan = PLANS.find(p => p.id === asked) || (asked === 'free' ? null : mainPlan());
 const host = document.getElementById('order');
 const side = document.getElementById('order-side');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const date = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const money = n => `${CURRENCY}${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const days = TRIAL_DAYS === 1 ? 'day' : 'days';
-const here = `buy.html?plan=${plan?.id || 'pro'}`;
+const here = `buy.html?plan=${plan?.id || asked || 'pro'}`;
 const WA_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 let wa = false;   // sold on WhatsApp (set from /api/subscribe)
 
@@ -41,7 +43,7 @@ async function getJSON(url, opts) {
 if (!plan || plan.monthly === 0) {
   host.innerHTML = `
     <h1 class="d2">Nothing to pay for here</h1>
-    <p class="lede mt24">${plan ? 'The Free plan needs no checkout: download it and run it.' : 'That plan does not exist.'}</p>
+    <p class="lede mt24">${asked === 'free' || plan ? 'The Free plan needs no checkout: download it and run it.' : 'No plan is on sale right now.'}</p>
     <div class="btns mt32">
       <a class="btn btn-fill" href="download.html">Download free</a>
       <a class="btn" href="pricing.html">See the plans</a>
@@ -50,7 +52,7 @@ if (!plan || plan.monthly === 0) {
 } else {
   renderSide();
   let st = null;
-  try { st = await getJSON('/api/subscribe'); } catch { /* shown below */ }
+  try { st = await getJSON(`/api/subscribe?plan=${encodeURIComponent(plan.id)}`); } catch { /* shown below */ }
   render(st);
 }
 

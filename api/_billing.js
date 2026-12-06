@@ -258,8 +258,9 @@ export async function applyGateway({ entity, payment = null, eventAt = new Date(
     }
 
     // ---- tell the customer when something changed for them
+    const pName = (await c.query(`SELECT name FROM plans WHERE code = $1`, [row.plan_code])).rows[0]?.name || row.plan_code;
     const note = created && row.status === 'active'
-      ? ['Pro is on. Thank you!', `Your ${row.plan_code === 'pro' ? 'Pro' : row.plan_code} subscription is active${row.current_period_end ? ` until ${istDate(row.current_period_end)}` : ''} and renews by itself each month. EIMC Terminal picks it up within the hour, or at once if you restart it.`]
+      ? [`${pName} is on. Thank you!`, `Your ${pName} subscription is active${row.current_period_end ? ` until ${istDate(row.current_period_end)}` : ''} and renews by itself each month. EIMC Terminal picks it up within the hour, or at once if you restart it.`]
       : before !== row.status && row.status === 'past_due'
         ? ['Your payment did not go through', 'Razorpay will try again over the next few days. Pro keeps working for 3 days meanwhile. Check your card or UPI app, or subscribe again with another method from Account → Subscription.']
         : before !== row.status && row.status === 'halted'
@@ -279,7 +280,7 @@ async function bookPayment(c, { userId, row, entity, payment, co }) {
   const at = ts(payment.created_at) || new Date();
   const methodId = await saveMethod(c, userId, payment);
   if (methodId) await c.query(`UPDATE subscriptions SET payment_method_id = $2 WHERE id = $1`, [row.id, methodId]);
-  const planName = row.plan_code === 'pro' ? 'Pro' : row.plan_code;
+  const planName = (await c.query(`SELECT name FROM plans WHERE code = $1`, [row.plan_code])).rows[0]?.name || row.plan_code;
   const o = (await c.query(
     `INSERT INTO orders (user_id, subscription_id, plan_code, billing_cycle, description, amount, status, provider_order_id,
                          created_at, period_start, period_end)
@@ -304,7 +305,7 @@ async function bookFailure(c, { userId, row, payment, co }) {
   const o = (await c.query(
     `INSERT INTO orders (user_id, subscription_id, plan_code, billing_cycle, description, amount, status, provider_order_id, created_at)
      VALUES ($1, $2, $3, 'monthly', $4, $5, 'failed', $6, $7) RETURNING id`,
-    [userId, row.id, row.plan_code, `${row.plan_code === 'pro' ? 'Pro' : row.plan_code} plan - monthly (renewal)`, price, payment.order_id || null, at])).rows[0];
+    [userId, row.id, row.plan_code, `${(await c.query(`SELECT name FROM plans WHERE code = $1`, [row.plan_code])).rows[0]?.name || row.plan_code} plan - monthly (renewal)`, price, payment.order_id || null, at])).rows[0];
   await c.query(`INSERT INTO payments (order_id, user_id, amount, status, provider, provider_payment_id, failure_reason, paid_at)
                  VALUES ($1, $2, $3, 'failed', 'razorpay', $4, $5, $6)`,
     [o.id, userId, amount / 100, payment.id, String(payment.error_description || payment.error_reason || 'Payment failed').slice(0, 300), at]);

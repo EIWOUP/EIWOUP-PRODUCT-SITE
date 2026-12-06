@@ -24,10 +24,15 @@ const iso = d => (d ? new Date(d).toISOString() : null);
 const REQUEST_SUBJECT = 'Subscription request — EIMC Pro';
 const rupees = n => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-async function state(uid) {
+// The plan asked for if it is a paid plan on sale; otherwise the first paid plan on sale
+// (EIMC-Admin's Order). So a hidden plan cannot be bought, and old ?plan=pro links still work.
+const salePlan = code => one(`SELECT code, name, price_monthly FROM plans WHERE is_sellable AND price_monthly > 0
+                              ORDER BY (code = $1) DESC, sort_order, code LIMIT 1`, [String(code || '').slice(0, 20)]);
+
+async function state(uid, code) {
   const [sales, plan, st] = await Promise.all([
     salesOpen(),
-    one(`SELECT code, name, price_monthly FROM plans WHERE code = 'pro'`),
+    salePlan(code),
     uid ? buyState(uid) : null,
   ]);
   const price = Number(plan?.price_monthly || 0);
@@ -54,7 +59,7 @@ export default async function handler(req, res) {
     const me = await currentUser(req);
     const uid = me ? String(me.user_id) : null;
 
-    if (req.method === 'GET') return send(res, 200, await state(uid));
+    if (req.method === 'GET') return send(res, 200, await state(uid, new URL(req.url, 'http://x').searchParams.get('plan')));
     if (req.method !== 'POST') return fail(res, 405, 'Method not allowed.');
     if (!sameOrigin(req)) return fail(res, 403, 'Bad origin.');
     if (!uid) return fail(res, 401, 'Log in to subscribe.', 'expired');
@@ -67,8 +72,9 @@ export default async function handler(req, res) {
       if (!st.canBuy) return fail(res, 409, st.message, st.reason);
       const [u, plan] = await Promise.all([
         one(`SELECT full_name, email, client_id FROM users WHERE id = $1`, [uid]),
-        one(`SELECT name, price_monthly FROM plans WHERE code = 'pro'`),
+        salePlan(b.plan),
       ]);
+      if (!plan) return fail(res, 409, 'No plan is on sale right now.', 'closed');
       const price = Number(plan.price_monthly), total = paiseOf(price) / 100;
       const text = (no) => [
         `Hello EIMC, I want to subscribe to EIMC ${plan.name} (monthly).`,
@@ -100,7 +106,9 @@ export default async function handler(req, res) {
       if (payMode() !== 'razorpay') return fail(res, 503, 'Pro is sold on WhatsApp for now. Use the Subscribe on WhatsApp button.', 'closed');
       const sales = await salesOpen();
       if (!sales.on) return fail(res, 503, sales.message, 'closed');
-      const { checkout, plan } = await startCheckout(uid, String(b.plan || 'pro'));
+      const chosen = await salePlan(b.plan);
+      if (!chosen) return fail(res, 409, 'No plan is on sale right now.', 'closed');
+      const { checkout, plan } = await startCheckout(uid, chosen.code);
       const u = await one(`SELECT full_name, email, phone, client_id FROM users WHERE id = $1`, [uid]);
       return send(res, 200, {
         key: keyId(), mode: sales.mode, subscriptionId: checkout.provider_subscription_id,
@@ -124,7 +132,7 @@ export default async function handler(req, res) {
       ]);
       // to the second, like Razorpay's event times, so an event from the same second still applies
       const r = await applyGateway({ entity, payment, eventAt: new Date(Math.floor(Date.now() / 1000) * 1000), charge: 'full' });
-      const now = await state(uid);
+      const now = await state(uid, co.plan_code);
       const scheduled = !!co.starts_at && entity.status === 'authenticated';
       return send(res, 200, {
         ok: true,

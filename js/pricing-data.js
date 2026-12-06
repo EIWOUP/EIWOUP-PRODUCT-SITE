@@ -82,11 +82,16 @@ export const PLANS = [
   },
 ];
 
-/* ── live prices from the database ────────────────────────────────
-   /api/plans returns what EIMC-Admin has set (price, regular price,
-   features, wording). Every page that imports this file waits for it,
-   so a price changed in the admin shows up everywhere on the next load.
-   If the database cannot be reached in time, the numbers above are used. */
+/* ── the plans from the database ──────────────────────────────────
+   /api/plans returns the plans EIMC-Admin has ON SALE, in its Order:
+   name, price, regular price, description, PCs, live data, features.
+   That list replaces the one above, so a plan created, renamed, hidden
+   or re-ordered in the admin is created, renamed, hidden or re-ordered
+   here too. The two plans above are only templates for what the admin
+   does not hold (the highlight bullets, button wording); a new plan
+   borrows them from Free (price 0) or Pro (paid). If the database cannot
+   be reached in time, the built-in list is used as it is. */
+const TEMPLATE = { free: PLANS[0], paid: PLANS[1] };
 async function loadLive() {
   if (typeof fetch !== 'function' || typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return;
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -95,23 +100,42 @@ async function loadLive() {
     const r = await fetch('/api/plans', { signal: ctl?.signal, headers: { Accept: 'application/json' } });
     if (!r.ok) return;
     const { plans } = await r.json();
-    for (const row of plans || []) {
-      const plan = PLANS.find(p => p.id === row.code);
-      if (!plan) continue;
-      if (Number.isFinite(row.monthly)) plan.monthly = row.monthly;
+    if (!Array.isArray(plans) || !plans.length) return;
+    let headline = null;
+    const built = plans.map(row => {
+      const paid = Number(row.monthly) > 0;
+      const base = PLANS.find(p => p.id === row.code) || (paid ? TEMPLATE.paid : TEMPLATE.free);
+      const plan = { ...base, id: row.code, name: row.name || base.name, highlights: [...base.highlights] };
+      plan.monthly = Number.isFinite(row.monthly) ? row.monthly : base.monthly;
       plan.listPrice = Number.isFinite(row.listPrice) && row.listPrice > plan.monthly ? row.listPrice : undefined;
-      if (!plan.listPrice) delete plan.flag;
+      plan.flag = plan.listPrice ? (base.flag || 'Launch price') : undefined;
       if (row.description) plan.blurb = row.description;
       if (Array.isArray(row.features) && row.features.length) plan.caps = CAPS.map(c => c.key).filter(k => row.features.includes(k));
       if (Number.isFinite(row.devices)) plan.devices = row.devices;
-    }
+      plan.liveData = paid && row.live !== false;
+      plan.demoOnly = !plan.liveData;
+      if (paid) {
+        // the first paid plan on sale is the headline one: it carries the free trial and the gold button
+        plan.trial = !headline;
+        if (!headline) headline = plan;
+        plan.cta = plan.trial ? TEMPLATE.paid.cta : `Subscribe to ${plan.name}`;
+        delete plan.ctaHref;
+      } else { plan.trial = false; plan.cta = TEMPLATE.free.cta; plan.ctaHref = TEMPLATE.free.ctaHref; }
+      return plan;
+    });
+    PLANS.splice(0, PLANS.length, ...built);
   } catch { /* offline or slow: keep the built-in prices */ } finally { if (timer) clearTimeout(timer); }
 }
 await loadLive();
 
 /* ── helpers ─────────────────────────────────────────────────── */
 
-export const planById = id => PLANS.find(p => p.id === id) || null;
+/** The plan the site sells first: the first paid plan on sale (EIMC-Admin's Order). */
+export const mainPlan = () => PLANS.find(p => p.monthly > 0) || null;
+
+/** A plan on sale. 'pro' also answers with the headline plan, so the many
+    "Pro" links and prices keep working while Pro itself is hidden. */
+export const planById = id => PLANS.find(p => p.id === id) || (id === 'pro' ? mainPlan() : null);
 
 export const hasCap = (plan, key) => plan.caps.includes(key);
 

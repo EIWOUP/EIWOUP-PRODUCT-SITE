@@ -9,7 +9,7 @@
    ════════════════════════════════════════════════════════════════════ */
 
 import { api, signOut, signedIn, initials } from '/js/auth.js';
-import { PLANS, CAPS, planById, inr, GST_RATE } from '/js/pricing-data.js';
+import { PLANS, CAPS, planById, mainPlan, inr, GST_RATE } from '/js/pricing-data.js';
 import { BUSINESS } from '/js/business.js';
 
 const $ = (s, c = document) => c.querySelector(s);
@@ -103,7 +103,7 @@ function period() {
   const total = Math.round((b - a) / DAY), used = Math.min(total, Math.max(0, Math.floor((Date.now() - a) / DAY)));
   return { total, used, left: Math.max(0, Math.ceil((b - Date.now()) / DAY)), pct: Math.min(100, (Date.now() - a) / (b - a) * 100) };
 }
-const plan = () => planById(A.subscription.plan) || planById('free');
+const plan = () => planById(A.subscription.plan) || PLANS.find(p => p.monthly === 0) || PLANS[0];
 /* the plan's state as the database reports it */
 const STATUS = { active: ['Active', 'ok'], trialing: ['Trial', 'info'], past_due: ['Payment due', 'warn'], halted: ['Paused', 'warn'],
   expired: ['Expired', 'warn'], cancelled: ['Ending', 'warn'], free: ['Free', ''] };
@@ -111,7 +111,9 @@ const statusPill = s => pill(...(!s.hasAccess && s.status === 'cancelled' ? ['En
   : STATUS[s.status] || ['Active', 'ok']));
 const defaultMethod = () => A.methods.find(m => m.default) || A.methods[0] || null;   // none until the first payment
 const methodName = () => { const m = defaultMethod(); return m ? `${m.label}${m.detail ? ' · ' + m.detail : ''}` : 'your saved card or UPI'; };
-const BUY = 'buy.html?plan=pro';
+// the plan on sale (EIMC-Admin decides which); Pro's link still works while Pro is hidden
+const MAIN = mainPlan() || PLANS[PLANS.length - 1];
+const BUY = `buy.html?plan=${MAIN?.id || 'pro'}`;
 /* what the plan is doing right now, in words (overview + subscription) */
 function planLine() {
   const s = A.subscription;
@@ -139,7 +141,7 @@ S.overview = () => {
   const hello = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const first = A.profile.name.split(' ')[0];
   const open = A.tickets.filter(t => t.status !== 'resolved').length;
-  const pro = planById('pro');
+  const pro = MAIN;
   const locked = CAPS.filter(c => !pl.caps.includes(c.key));
   return `
   ${head(`${hello}, ${esc(first)}`, 'Here is your EIMC account at a glance.')}
@@ -150,7 +152,7 @@ S.overview = () => {
       <div class="ov-px">${money(s.status === 'free' || s.status === 'trialing' ? pro.monthly : s.price)}<span> / month + GST</span></div>
       <div class="ov-meta">${planLine()}</div>
       <div class="btns mt24">
-        ${canSubscribe() ? `<a class="btn btn-gold btn-sm" href="${BUY}">${s.hasAccess && s.status !== 'trialing' ? 'Subscribe again' : 'Subscribe to Pro'} <span class="arw">&rarr;</span></a>
+        ${canSubscribe() ? `<a class="btn btn-gold btn-sm" href="${BUY}">${s.hasAccess && s.status !== 'trialing' ? 'Subscribe again' : `Subscribe to ${esc(pro.name)}`} <span class="arw">&rarr;</span></a>
         <a class="btn btn-sm" href="#subscription">My subscription</a>`
         : `<a class="btn btn-gold btn-sm" href="#subscription">Manage subscription <span class="arw">&rarr;</span></a>`}
         <a class="btn btn-sm" href="#orders">Invoices</a>
@@ -204,7 +206,7 @@ S.overview = () => {
 /* ── subscription ─────────────────────────────────────────────────── */
 S.subscription = () => {
   const s = A.subscription, pl = plan(), p = period(), m = defaultMethod();
-  const order = s.plan === 'pro' ? ['pro'] : [s.plan, 'pro'].filter(id => planById(id));
+  const order = [...new Set([s.plan, MAIN?.id].filter(id => id && planById(id)))];
   const cancellable = s.gateway
     ? s.autoRenew && !s.cancelAtPeriodEnd && ['active', 'past_due'].includes(s.status)
     : !s.cancelAtPeriodEnd && s.status === 'active' && s.hasAccess;
@@ -266,12 +268,12 @@ S.subscription = () => {
     <div class="card-h"><h2>Change plan</h2><a class="tlink" href="pricing.html#compare">Full comparison</a></div>
     <div class="pl3">
       ${order.map(id => {
-        const q = planById(id), cur = id === s.plan, buy = id === 'pro' && canSubscribe();
+        const q = planById(id), cur = id === s.plan, buy = id === MAIN?.id && canSubscribe();
         return `<div class="pl ${cur ? 'cur' : ''}">
           <div class="pl-n">${esc(q.name)} ${cur ? pill('Your plan', 'ok') : ''}</div>
           <div class="pl-p">${money(q.monthly)}<span>/mo</span></div>
           <ul>${q.highlights.slice(0, 4).map(h => `<li>${esc(h)}</li>`).join('')}</ul>
-          ${buy ? `<a class="btn btn-sm btn-block btn-gold" href="${BUY}">${cur ? 'Subscribe again' : 'Subscribe to Pro'}</a>`
+          ${buy ? `<a class="btn btn-sm btn-block btn-gold" href="${BUY}">${cur ? 'Subscribe again' : `Subscribe to ${esc(q.name)}`}</a>`
             : `<button class="btn btn-sm btn-block" disabled>${cur ? 'Current plan' : 'Included'}</button>`}
         </div>`;
       }).join('')}
