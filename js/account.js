@@ -82,6 +82,7 @@ async function busy(btn, work) {
 }
 
 function guard(e) {
+  if (e?.code === 'verify' || e?.code === 'EMAIL_UNVERIFIED') { location.replace('signup.html?verify=1'); return true; }
   if (e?.code === 'expired') { location.replace(`login.html?next=${encodeURIComponent('account.html' + location.hash)}`); return true; }
   toast(e?.message || 'Something went wrong. Try again.', 'bad');
   return false;
@@ -91,7 +92,12 @@ function guard(e) {
 let A = null;              // the account, as the backend returned it
 // the header bell marks messages read too: keep this page's badge in step
 addEventListener('eimc:notes-read', e => { if (e.detail?.from !== 'bell' || !A) return; (A.notifications || []).forEach(n => { n.read = true; }); badges(); });
-async function load() { A = await api.account(); return A; }
+async function load() {
+  A = await api.account();
+  // the email is waiting for its 6-digit code: everything else stays locked until then
+  if (A.emailCheck?.needed) { location.replace('signup.html?verify=1'); throw Object.assign(new Error('verify'), { code: 'verify' }); }
+  return A;
+}
 
 const head = (title, sub, extra = '') => `
   <header class="ac-head">
@@ -439,7 +445,7 @@ S.profile = () => {
       <div class="grid2">
         ${field('Full name', 'name', p.name, { required: true, auto: 'name' })}
         ${field('Client ID', 'clientId', p.clientId, { readonly: true, mono: true, hint: 'Your client ID never changes.' })}
-        ${field('Email', 'email', p.email, { type: 'email', required: true, auto: 'email', badge: p.emailVerified ? ok : '' , hint: 'Invoices and renewal reminders go here.' })}
+        ${field('Email', 'email', p.email, { type: 'email', readonly: true, auto: 'email', badge: p.emailVerified ? ok : '' , hint: p.pendingEmail ? `Waiting for the code sent to <b>${esc(p.pendingEmail)}</b>. Your email changes once it is entered.` : 'Invoices and renewal reminders go here. <button type="button" class="tlink" data-act="email-change">Change email</button>' })}
         ${field('Mobile', 'phone', p.phone, { type: 'tel', required: true, auto: 'tel', badge: p.phoneVerified ? ok : '', mono: true })}
         ${field('City', 'city', p.city, { auto: 'address-level2' })}
         ${field('State', 'state', p.state, { auto: 'address-level1' })}
@@ -686,12 +692,38 @@ function wire(tab) {
   if (fp) {
     fp.addEventListener('input', () => { $('#pf-state').textContent = 'Unsaved changes'; });
     fp.addEventListener('submit', e => { e.preventDefault();
-      if (!check(fp, { email: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Enter a valid email address.'], phone: [/^\+?[\d\s-]{10,16}$/, 'Enter a valid mobile number.'] })) return;
+      if (!check(fp, { phone: [/^\+?[\d\s-]{10,16}$/, 'Enter a valid mobile number.'] })) return;
       busy($('[type=submit]', fp), async () => {
-        try { const d = formData(fp); delete d.clientId; delete d.timezone; await api.saveProfile(d); await refresh(); toast('Personal info saved.'); } catch (x) { guard(x); }
+        try { const d = formData(fp); delete d.clientId; delete d.timezone; delete d.email; await api.saveProfile(d); await refresh(); toast('Personal info saved.'); } catch (x) { guard(x); }
       });
     });
   }
+  // change email: a code goes to the new Gmail; the email changes only once it is entered
+  const emailModal = (pending, wait = 0) => modal(`
+    <h3 id="modal-h">${pending ? 'Enter the code' : 'Change your email'}</h3>
+    ${pending ? `<p>We sent a 6-digit code to <b>${esc(pending)}</b>. It works for 10 minutes. Your email stays <b>${esc(A.profile.email)}</b> until you enter it.</p>
+      <div class="fld mt16"><label for="m-code">6-digit code</label><input id="m-code" class="mono" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><div class="fld-err"></div></div>
+      <div class="modal-f"><button class="btn btn-sm" data-cancel>Keep my old email</button><button class="btn btn-sm" data-resend>Resend code</button><button class="btn btn-sm btn-gold" data-confirm>Confirm</button></div>`
+    : `<p>Gmail addresses only. We send a 6-digit code to the new address, and your email changes once you enter it.</p>
+      <div class="fld mt16"><label for="m-email">New Gmail</label><input id="m-email" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="you@gmail.com" maxlength="320"><div class="fld-err"></div></div>
+      <div class="modal-f"><button class="btn btn-sm" data-close>Cancel</button><button class="btn btn-sm btn-gold" data-confirm>Send code</button></div>`}`,
+  (box, close) => {
+    const bad = (msg) => { const d = $('.fld', box); d.classList.add('bad'); $('.fld-err', d).textContent = msg; };
+    const resend = $('[data-resend]', box);
+    let t = 0;
+    const count = sec => { clearInterval(t); let left = sec | 0; const paint = () => { if (!resend) return; resend.disabled = left > 0; resend.textContent = left > 0 ? `Resend in ${left} s` : 'Resend code'; }; paint(); t = setInterval(() => { left -= 1; paint(); if (left <= 0) clearInterval(t); }, 1000); };
+    if (pending) count(wait);
+    resend?.addEventListener('click', () => { resend.disabled = true; api.sendEmailCode().then(r => count(r.resendIn)).catch(x => { bad(x.message); count(x.data?.resendIn || 0); }); });
+    $('[data-cancel]', box)?.addEventListener('click', e => busy(e.currentTarget, async () => { try { await api.cancelEmailChange(); close(); await refresh(); toast('Your email stays as it was.'); } catch (x) { guard(x); } }));
+    $('[data-confirm]', box).addEventListener('click', e => busy(e.currentTarget, async () => {
+      try {
+        if (pending) { const r = await api.verifyEmailCode($('#m-code', box).value.replace(/\D/g, '')); close(); await refresh(); toast(`Your email is now ${r.email}.`); }
+        else { const r = await api.startEmailChange($('#m-email', box).value.trim().toLowerCase()); close(); await refresh(); emailModal(r.pending, r.resendIn); }
+      } catch (x) { if (x.code === 'expired') guard(x); else bad(x.message); }
+    }));
+  });
+  on('[data-act="email-change"]', 'click', () => emailModal(A.profile.pendingEmail, A.emailCheck?.resendIn || 0));
+
   on('[data-act="export"]', 'click', () => {
     const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), ...A }, null, 2)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `eimc-account-${A.profile.clientId}.json` });

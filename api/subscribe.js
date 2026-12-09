@@ -22,6 +22,7 @@ import { BillingError, WHATSAPP, applyGateway, buyState, istDate, paiseOf, payMo
 import { checkCoupon } from './_coupons.js';
 import { GatewayError, checkoutSignatureOk, keyId, rzp } from './_razorpay.js';
 import { body, clientIp, currentUser, fail, sameOrigin, send } from './_session.js';
+import { emailState } from './_email.js';
 
 const ID = /^[A-Za-z0-9_]{6,64}$/;
 // after Razorpay took the payment, a failure here only delays the booking: the webhook books it too
@@ -75,12 +76,19 @@ export default async function handler(req, res) {
     const me = await currentUser(req);
     const uid = me ? String(me.user_id) : null;
 
-    if (req.method === 'GET') return send(res, 200, await state(uid, new URL(req.url, 'http://x').searchParams.get('plan')));
+    if (req.method === 'GET') {
+      const [st, es] = await Promise.all([state(uid, new URL(req.url, 'http://x').searchParams.get('plan')), uid ? emailState(uid) : null]);
+      return send(res, 200, { ...st, verifyNeeded: !!es?.needed });
+    }
     if (req.method !== 'POST') return fail(res, 405, 'Method not allowed.');
     if (!sameOrigin(req)) return fail(res, 403, 'Bad origin.');
     if (!uid) return fail(res, 401, 'Log in to subscribe.', 'expired');
     const b = await body(req);
     action = b.action;
+    // an email waiting for its code buys nothing (invoices go to it); a payment already taken
+    // ('verify') is still booked
+    if (['start', 'coupon', 'whatsapp'].includes(b.action) && (await emailState(uid))?.needed)
+      return fail(res, 403, 'Verify your email first: enter the 6-digit code we sent you on your account page.', 'EMAIL_UNVERIFIED');
 
     const ip = clientIp(req), ua = req.headers['user-agent'] || null;
     const hasCoupon = typeof b.coupon === 'string' && b.coupon.trim() !== '';

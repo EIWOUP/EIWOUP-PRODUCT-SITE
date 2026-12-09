@@ -146,7 +146,7 @@ const act = (cookie, action, ...args) => call('/api/account', { action, args }, 
 async function signUp(tag) {
   ipN++;
   const phone = `9${String(Date.now()).slice(-6)}${String(ipN).padStart(3, '0')}`;
-  const r = await call('/api/signup', { name: `Pay ${tag}`, email: `pay-${tag}-${Date.now()}@example.com`, phone, password: 'secret123', agree: true });
+  const r = await call('/api/signup', { name: `Pay ${tag}`, email: `pay.${tag}.${Date.now()}@gmail.com`, phone, password: 'secret123', agree: true });
   if (r.status !== 201) throw new Error(`sign-up failed: ${r.status} ${r.json?.error}`);
   const cookie = r.headers.get('set-cookie').split(';')[0];
   return { cookie, uid: r.json.userId };
@@ -193,7 +193,7 @@ async function main() {
   const tail = String(Date.now()).slice(-8);
   for (const [phone, label] of [[`91${tail}`, '10 digits starting 91'], [`+917${tail}1`, '+91 prefix'], [`06${tail}3`, 'leading 0']]) {
     ipN++;
-    const rr = await call('/api/signup', { name: 'Phone Check', email: `phone-${Date.now()}-${ipN}@example.com`, phone, password: 'secret123', agree: true });
+    const rr = await call('/api/signup', { name: 'Phone Check', email: `phone.${Date.now()}.${ipN}@gmail.com`, phone, password: 'secret123', agree: true });
     ok(rr.status === 201, `sign-up accepts a mobile number: ${label}`);
   }
 
@@ -215,7 +215,7 @@ async function main() {
   ok((await one(`SELECT count(*)::int AS n FROM eimc.gateway_plans WHERE provider_plan_id LIKE 'plan_STALE%'`)).n === 0,
     'a stored plan Razorpay did not know was dropped and made again');
   ok(fs1.total_count === 120 && fs1.notes.user_id === A.uid && !fs1.start_at && fs1.expire_by > now(), 'the Razorpay subscription: 120 cycles, our user id in notes, starts now, expires unpaid');
-  ok(r.json.prefill.email.startsWith('pay-a-') && r.json.description.includes('299'), 'checkout prefilled with the customer');
+  ok(r.json.prefill.email.startsWith('pay.a.') && r.json.description.includes('299'), 'checkout prefilled with the customer');
   r = await call('/api/subscribe', { action: 'start', plan: 'pro' }, { cookie: A.cookie });
   ok(r.json.subscriptionId === sidA && fake.plans.size === 1 && fake.subs.size === 1, 'clicking Pay again re-offers the same checkout (no second plan or subscription)');
   ok((await one(`SELECT count(*)::int AS n FROM eimc.checkouts WHERE user_id = $1`, [A.uid])).n === 1, 'one checkout row stored');

@@ -1,9 +1,15 @@
 /* /api/account
    GET                     -> the whole account object js/account.js renders
    POST { action, args }   -> one change (saveProfile, savePrefs, ...)
-   Every query is limited to the signed-in user's own user_id. */
+   Every query is limited to the signed-in user's own user_id.
+
+   Email codes (api/_email.js): while codes are required and the email is not verified yet, GET
+   still answers (the page shows the code step from `emailCheck`) but every POST other than the
+   EMAIL_ACTIONS below is refused with code EMAIL_UNVERIFIED. A verified customer changes their
+   email with startEmailChange -> verifyEmailCode: the old email stays until the code is entered. */
 import { many, one, q, tx } from './_db.js';
-import { body, currentUser, fail, sameOrigin, send } from './_session.js';
+import { body, clientIp, currentUser, fail, sameOrigin, send } from './_session.js';
+import { EmailError, canonical, checkCode, emailState, gmailOnly, resendIn, sendCode } from './_email.js';
 import { cancelAtGateway, gatewaySub, paiseOf, salesOpen } from './_billing.js';
 
 const CATS = ['Billing & payments', 'Licence & activation', 'EIMC-DATA connection', 'Data & accuracy', 'Bug report', 'Account', 'Something else'];
@@ -22,6 +28,7 @@ class UserError extends Error { constructor(m, code, status = 400) { super(m); t
 
 /* ═══════════════════════════════════════════════════════ read */
 async function account(uid) {
+  const [es, wait] = await Promise.all([emailState(uid), resendIn(uid)]);
   const u = await one(
     `SELECT u.*, p.*, np.*, sec.two_factor_enabled
        FROM users u
@@ -126,8 +133,10 @@ async function account(uid) {
       language: u.language || 'English', timezone: 'Asia/Kolkata (IST)',
       experience: u.experience || '', trades: u.trades || '',
       memberSince: iso(u.created_at), emailVerified: u.email_verified, phoneVerified: u.phone_verified,
-      twoFactor: !!u.two_factor_enabled,
+      twoFactor: !!u.two_factor_enabled, pendingEmail: u.pending_email || null,
     },
+    // needed = locked until the 6-digit code is entered (the page shows only the code step)
+    emailCheck: { needed: es.needed, required: es.required, email: es.email, pending: es.pending, resendIn: wait },
     subscription: sub,
     // the terminal signs in with the account itself (client ID or email + password); no key to paste
     licence: { version: release?.version || null, revoked: !!lic?.revoked, maxDevices: lic?.max_devices || sub.seats },
@@ -196,25 +205,23 @@ const idOf = (v, prefix) => {
 const actions = {
   async saveProfile(uid, [p = {}]) {
     const name = str(p.name, 120).replace(/\s+/g, ' ');
-    const email = str(p.email, 320).toLowerCase();
     const phone = str(p.phone, 20).replace(/[\s-]/g, '');
     if (!name) throw new UserError('Enter your name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new UserError('Enter a valid email address.');
     if (phone && !/^\+?\d{10,15}$/.test(phone)) throw new UserError('Enter a valid mobile number.');
     const [first, ...rest] = name.split(' ');
     const normPhone = phone ? (phone.startsWith('+') ? phone : `+91${phone.slice(-10)}`) : null;
     await tx(async c => {
       const cur = await c.query(`SELECT email, phone FROM users WHERE id = $1`, [uid]);
       const was = cur.rows[0];
-      await c.query(`UPDATE users SET first_name = $2, last_name = $3, email = $4, phone = $5,
-                       email_verified = email_verified AND lower(email) = lower($4),
-                       phone_verified = phone_verified AND phone IS NOT DISTINCT FROM $5
-                     WHERE id = $1`, [uid, first, rest.join(' ') || '', email, normPhone]);
+      // the email is changed only by a code (startEmailChange -> verifyEmailCode), never here
+      await c.query(`UPDATE users SET first_name = $2, last_name = $3, phone = $4,
+                       phone_verified = phone_verified AND phone IS NOT DISTINCT FROM $4
+                     WHERE id = $1`, [uid, first, rest.join(' ') || '', normPhone]);
       await c.query(`UPDATE user_profiles SET city = $2, state = $3, experience = $4, trades = $5, language = $6, updated_at = now()
                      WHERE user_id = $1`, [uid, str(p.city, 80), str(p.state, 80), str(p.experience, 60), str(p.trades, 120), str(p.language, 40) || 'English']);
       await c.query(`INSERT INTO audit_log (user_id, actor, action, details) VALUES ($1, 'customer', 'profile.updated', $2)`,
-        [uid, JSON.stringify({ emailChanged: was.email !== email, phoneChanged: was.phone !== normPhone })]);
-    }).catch(e => { if (e.code === '23505') throw new UserError('That email or mobile number is already used by another account.'); throw e; });
+        [uid, JSON.stringify({ phoneChanged: was.phone !== normPhone })]);
+    }).catch(e => { if (e.code === '23505') throw new UserError('That mobile number is already used by another account.'); throw e; });
     return { ok: true };
   },
 
@@ -344,6 +351,72 @@ const actions = {
     }
   },
 
+  /* ---- email codes (api/_email.js) */
+  // a new code: for the sign-up email while unverified, else for the pending new email
+  async sendEmailCode(uid, [], session, req) {
+    const es = await emailState(uid);
+    if (!es.verified) return sendCode({ userId: uid, email: es.email, purpose: 'signup', ip: clientIp(req) });
+    if (es.pending) return sendCode({ userId: uid, email: es.pending, purpose: 'change', ip: clientIp(req) });
+    throw new UserError('Your email is already verified.');
+  },
+
+  async verifyEmailCode(uid, [code]) {
+    const es = await emailState(uid);
+    if (!es.verified) {
+      const row = await checkCode({ userId: uid, purpose: 'signup', code });
+      if (row.email.toLowerCase() !== es.email.toLowerCase()) throw new UserError('This code was for another address. Press Resend.', 'expired');
+      const r = (await one(`SELECT eimc.verify_email($1, 'customer') AS r`, [uid])).r;
+      return { verified: true, email: es.email, trialStarted: !!r.trial_started, trialEnds: r.trial_end || null };
+    }
+    if (!es.pending) throw new UserError('Your email is already verified.');
+    const row = await checkCode({ userId: uid, purpose: 'change', code });
+    if (row.email.toLowerCase() !== es.pending.toLowerCase()) throw new UserError('This code was for another address. Press Resend.', 'expired');
+    await tx(async c => {
+      await c.query(`UPDATE users SET email = pending_email, pending_email = NULL, email_verified = true,
+                       email_verified_at = now(), updated_at = now() WHERE id = $1`, [uid]);
+      await c.query(`INSERT INTO audit_log (user_id, actor, action, details) VALUES ($1, 'customer', 'email.changed', $2)`,
+        [uid, JSON.stringify({ from: es.email, to: es.pending })]);
+    }).catch(e => { if (e.code === '23505') throw new UserError('That Gmail is already used by another account.', 'email'); throw e; });
+    return { verified: true, email: es.pending, changed: true };
+  },
+
+  // the code step's "Change email": an unverified sign-up fixes a mistyped address
+  async changeSignupEmail(uid, [email], session, req) {
+    const es = await emailState(uid);
+    if (es.verified) throw new UserError('Your email is verified. Change it under Profile.');
+    const e = gmailOnly(email);
+    if (e === es.email.toLowerCase()) return sendCode({ userId: uid, email: e, purpose: 'signup', ip: clientIp(req) });
+    const wait = await resendIn(uid);       // check the gap before changing anything
+    if (wait > 0) throw new EmailError(`Wait ${wait} seconds, then send the code to the new address.`, 'wait', 429, { resendIn: wait });
+    if (await one(`SELECT 1 FROM users WHERE email_canonical = $1 AND id <> $2`, [canonical(e), uid]))
+      throw new UserError('An account with this email already exists. Log in with it instead.', 'email');
+    await q(`UPDATE users SET email = $2, updated_at = now() WHERE id = $1`, [uid, e])
+      .catch(x => { if (x.code === '23505') throw new UserError('An account with this email already exists.', 'email'); throw x; });
+    await q(`INSERT INTO audit_log (user_id, actor, action, details) VALUES ($1, 'customer', 'email.signup_fixed', $2)`,
+      [uid, JSON.stringify({ from: es.email, to: e })]);
+    return { ...(await sendCode({ userId: uid, email: e, purpose: 'signup', ip: clientIp(req) })), email: e };
+  },
+
+  // Profile -> Change email: the new Gmail waits as pending_email until its code is entered
+  async startEmailChange(uid, [email], session, req) {
+    const es = await emailState(uid);
+    const e = gmailOnly(email);
+    if (canonical(e) === canonical(es.email)) throw new UserError('That is already your email.', 'email');
+    const wait = await resendIn(uid);
+    if (wait > 0) throw new EmailError(`Wait ${wait} seconds before asking for another code.`, 'wait', 429, { resendIn: wait });
+    if (await one(`SELECT 1 FROM users WHERE email_canonical = $1 AND id <> $2`, [canonical(e), uid]))
+      throw new UserError('That Gmail is already used by another account.', 'email');
+    const r = await sendCode({ userId: uid, email: e, purpose: 'change', ip: clientIp(req) });
+    await q(`UPDATE users SET pending_email = $2 WHERE id = $1`, [uid, e]);
+    return { ...r, pending: e };
+  },
+
+  async cancelEmailChange(uid) {
+    await q(`UPDATE users SET pending_email = NULL WHERE id = $1`, [uid]);
+    await q(`UPDATE email_codes SET dead = true WHERE user_id = $1 AND purpose = 'change' AND used_at IS NULL`, [uid]);
+    return { ok: true };
+  },
+
   async changePassword(uid, [current, next], session) {
     const cur = String(current || ''), nxt = String(next || '');
     const ok = await one(`SELECT eimc.check_password($1, $2) AS ok`, [uid, cur]);
@@ -361,6 +434,9 @@ const actions = {
 };
 
 /* ═══════════════════════════════════════════════════════ route */
+// what an account waiting for its email code may still do
+const EMAIL_ACTIONS = new Set(['sendEmailCode', 'verifyEmailCode', 'changeSignupEmail']);
+
 export default async function handler(req, res) {
   try {
     const me = await currentUser(req);
@@ -374,12 +450,15 @@ export default async function handler(req, res) {
       const b = await body(req);
       const fn = Object.hasOwn(actions, b.action) ? actions[b.action] : null;
       if (!fn) return fail(res, 400, 'Unknown action.');
-      const result = await fn(uid, Array.isArray(b.args) ? b.args : [], me);
+      if (!EMAIL_ACTIONS.has(b.action) && (await emailState(uid))?.needed)
+        return fail(res, 403, 'Verify your email first: enter the 6-digit code we sent you.', 'EMAIL_UNVERIFIED');
+      const result = await fn(uid, Array.isArray(b.args) ? b.args : [], me, req);
       return send(res, 200, result ?? { ok: true });
     }
     return fail(res, 405, 'Method not allowed.');
   } catch (e) {
     if (e instanceof UserError) return fail(res, e.status, e.message, e.code);
+    if (e instanceof EmailError) return send(res, e.status, { error: e.message, code: e.code, ...e.extra });
     console.error('account', e);
     return fail(res, 500, 'Something went wrong on our side. Try again.');
   }

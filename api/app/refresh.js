@@ -15,6 +15,7 @@ import {
   AppError, REFRESH_REUSE_GRACE_SEC, appVersionOf, denial, deviceIdOf, issueLicence, logEvent, newRefreshToken,
   policy, popoverData, publicPolicy, sendError, sha256,
 } from '../_licence.js';
+import { emailState } from '../_email.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/;
 const signedOut = () => new AppError(401, 'SIGNED_OUT', 'You were signed out of EIMC Terminal. Sign in again.');
@@ -54,6 +55,8 @@ export default async function handler(req, res) {
     }
     if (t.expired) throw signedOut();
 
+    // the PC keeps its sign-in; it works again once the email code is entered
+    if ((await emailState(userId))?.needed) throw denial('EMAIL_UNVERIFIED', null);
     const pol = await policy();
     const access = await one(`SELECT * FROM app_access($1, $2, $3)`, [userId, deviceHash, appVersion]);
     if (['DEVICE_REVOKED', 'DEVICE_UNKNOWN', 'DEVICE_BLOCKED', 'BANNED', 'UNKNOWN_USER'].includes(access.code))

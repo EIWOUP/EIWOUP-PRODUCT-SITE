@@ -89,7 +89,7 @@ async function main() {
 
   // a real customer, made by the site's own sign-up (1-day Pro trial, 1 device)
   const tag = crypto.randomBytes(4).toString('hex');
-  const email = `app-test-${tag}@example.com`, password = 'Test1234pass';
+  const email = `apptest.${tag}@gmail.com`, password = 'Test1234pass';
   const phone = '9' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
   r = await call('/api/signup', { name: 'App Test', email, phone, password, agree: true });
   ok(r.status === 201, `sign-up through /api/signup (${r.status} ${r.json?.error || ''})`);

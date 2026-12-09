@@ -5,6 +5,7 @@
   "description": "eimc.vercel.app: static site + /api functions backed by PostgreSQL (Neon)",
   "engines": { "node": ">=20" },
   "dependencies": {
+    "nodemailer": "6.9.16",
     "pg": "8.13.1"
   }
 }

@@ -221,6 +221,9 @@ const DENIALS = {
   UNKNOWN_USER:    [401, 'This account no longer exists.'],
   UPDATE_REQUIRED: [426, null],          // message comes from app_policy.update_message
   SERVICE_DOWN:    [503, null],          // message comes from service_status
+  // not an app_access code: login.js / refresh.js add it while codes are required (api/_email.js).
+  // Terminals before this code show the message as a failed sign-in, which is what we want.
+  EMAIL_UNVERIFIED: [403, 'Verify your email at eimc.vercel.app first, then sign in again.'],
 };
 
 export function denial(code, pol) {

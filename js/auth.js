@@ -13,7 +13,7 @@ const KEY = 'eimc.session';
 const store = s => { try { return s === 'local' ? localStorage : sessionStorage; } catch { return null; } };
 
 export class AuthError extends Error {
-  constructor(message, code = 'auth', field = null) { super(message); this.code = code; this.field = field; }
+  constructor(message, code = 'auth', field = null, data = null) { super(message); this.code = code; this.field = field; this.data = data; }
 }
 
 /* ── the real backend: /api functions on Vercel, PostgreSQL behind them ──
@@ -36,7 +36,7 @@ async function request(path, opts = {}) {
   try { data = await res.json(); } catch { /* empty or not JSON */ }
   if (!res.ok) {
     if (res.status === 401 && data?.code === 'expired') clearLocal();
-    throw new AuthError(data?.error || 'Something went wrong. Try again.', data?.code || (res.status === 429 ? 'locked' : 'auth'), data?.field || null);
+    throw new AuthError(data?.error || 'Something went wrong. Try again.', data?.code || (res.status === 429 ? 'locked' : 'auth'), data?.field || null, data);
   }
   return data;
 }
@@ -61,6 +61,12 @@ const httpBackend = {
   changePassword: (s, current, next) => act('changePassword', current, next),
   markNotificationsRead: () => act('markNotificationsRead'),
   cancelScheduled: () => act('cancelScheduled'),
+  // email codes (api/_email.js)
+  sendEmailCode: () => act('sendEmailCode'),
+  verifyEmailCode: (s, code) => act('verifyEmailCode', code),
+  changeSignupEmail: (s, email) => act('changeSignupEmail', email),
+  startEmailChange: (s, email) => act('startEmailChange', email),
+  cancelEmailChange: () => act('cancelEmailChange'),
 };
 
 const backend = httpBackend;
@@ -130,7 +136,8 @@ function call(name) {
 }
 export const api = Object.fromEntries(
   ['account', 'saveProfile', 'savePrefs', 'saveBilling', 'setDefaultMethod', 'setCancel',
-    'removeDevice', 'createTicket', 'submitIdea', 'vote', 'changePassword', 'markNotificationsRead', 'cancelScheduled'].map(n => [n, call(n)]));
+    'removeDevice', 'createTicket', 'submitIdea', 'vote', 'changePassword', 'markNotificationsRead', 'cancelScheduled',
+    'sendEmailCode', 'verifyEmailCode', 'changeSignupEmail', 'startEmailChange', 'cancelEmailChange'].map(n => [n, call(n)]));
 
 /* only same-site paths are allowed as a place to return to after logging in */
 export function safeNext(raw, fallback = 'account.html') {

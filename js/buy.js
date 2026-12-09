@@ -65,6 +65,8 @@ if (!plan || plan.monthly === 0) {
 } else {
   renderSide();
   try { st = await getJSON(`/api/subscribe?plan=${encodeURIComponent(plan.id)}`); } catch { /* shown below */ }
+  // a new account whose Gmail is not confirmed yet confirms it first (invoices go there)
+  if (st?.verifyNeeded) location.replace('signup.html?verify=1');
   render(st);
   // a shared link with ?coupon=CODE applies it straight away
   if (linkCode && st?.signedIn && st.canBuy) applyCoupon(linkCode, true);
@@ -171,6 +173,7 @@ async function applyCoupon(raw, fromLink = false) {
   } catch (e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Apply'; }
     if (e.code === 'expired') { location.href = `login.html?next=${encodeURIComponent(location.pathname + location.search)}`; return; }
+    if (e.code === 'EMAIL_UNVERIFIED') { location.replace('signup.html?verify=1'); return; }
     if (fromLink) keepInUrl(null);
     msg(e.message);
   }
@@ -271,6 +274,7 @@ function wire() {
     } catch (e) {
       idle();
       if (e.code === 'expired') { location.href = `login.html?next=${encodeURIComponent(here)}`; return; }
+      if (e.code === 'EMAIL_UNVERIFIED') { location.replace('signup.html?verify=1'); return; }
       if (e.code === 'coupon') { coupon = null; keepInUrl(null); render(st); }
       say(esc(e.message), 'warn');
     }
@@ -326,6 +330,7 @@ function wireWhatsApp() {
       tab?.close();
       btn.disabled = false; btn.innerHTML = label;
       if (e.code === 'expired') { location.href = `login.html?next=${encodeURIComponent(here)}`; return; }
+      if (e.code === 'EMAIL_UNVERIFIED') { location.replace('signup.html?verify=1'); return; }
       if (e.code === 'coupon') { coupon = null; keepInUrl(null); render(st); }
       say(esc(e.message), 'warn');
     }

@@ -12,6 +12,7 @@ import {
   AppError, appVersionOf, denial, deviceIdOf, issueLicence, logEvent, newRefreshToken, policy,
   popoverData, publicPolicy, sendError, sha256, text,
 } from '../_licence.js';
+import { emailState } from '../_email.js';
 
 const MAX_FAILS = 5;          // per login id, and per IP (x4), in the window below: same as the website
 const WINDOW_MIN = 15;
@@ -56,6 +57,9 @@ export default async function handler(req, res) {
       throw new AppError(401, 'AUTH', BAD);
     }
     userId = u.id;
+
+    // a website sign-up that has not entered its email code yet: refused before it takes a PC slot
+    if ((await emailState(userId))?.needed) throw denial('EMAIL_UNVERIFIED', null);
 
     // Account-level checks first (ban, version, maintenance), so a refused PC never takes a slot.
     const pol = await policy();

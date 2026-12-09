@@ -476,5 +476,12 @@ html[data-theme="light"] .tbl tr.soon td { background: rgb(47 90 230 / .04); }
 .su-id b { font: 700 24px/1 var(--font-num); letter-spacing: .04em; color: var(--bone); }
 .su-note { margin-bottom: 26px; }
 .su-done .lg-alt { display: grid; gap: 10px; }
+/* sign-up step 2: the 6-digit email code */
+.su-code { animation: su-in .5s var(--ease); }
+.su-code:focus { outline: none; }
+.su-code-inp input { font: 700 22px/1 var(--font-num); letter-spacing: .42em; }
+.su-change { margin-top: 18px; }
+.su-change[hidden], .su-code[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .su-code { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .su-done, .su-tick { animation: none; } .su-tick svg { animation: none; stroke-dashoffset: 0; } }
 .lg-list b [data-price] { display: inline; margin: 0; font: inherit; color: inherit; }   /* "Then Rs 299 a month" stays on one line */
