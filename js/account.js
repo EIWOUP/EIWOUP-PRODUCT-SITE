@@ -701,7 +701,7 @@ function wire(tab) {
   // change email: a code goes to the new Gmail; the email changes only once it is entered
   const emailModal = (pending, wait = 0) => modal(`
     <h3 id="modal-h">${pending ? 'Enter the code' : 'Change your email'}</h3>
-    ${pending ? `<p>We sent a 6-digit code to <b>${esc(pending)}</b>. It works for 10 minutes. Your email stays <b>${esc(A.profile.email)}</b> until you enter it.</p>
+    ${pending ? `<p>We sent a 6-digit code to <b>${esc(pending)}</b>. It works for 10 minutes. Not in your inbox? Look in Spam. Your email stays <b>${esc(A.profile.email)}</b> until you enter it.</p>
       <div class="fld mt16"><label for="m-code">6-digit code</label><input id="m-code" class="mono" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><div class="fld-err"></div></div>
       <div class="modal-f"><button class="btn btn-sm" data-cancel>Keep my old email</button><button class="btn btn-sm" data-resend>Resend code</button><button class="btn btn-sm btn-gold" data-confirm>Confirm</button></div>`
     : `<p>Gmail addresses only. We send a 6-digit code to the new address, and your email changes once you enter it.</p>
