@@ -2,7 +2,7 @@
    ->  { userId, clientId, name, trialEnds, expires }
 
    Self sign-up: creates everything an account needs in one transaction
-   (user, profile, security, notification settings, licence key, a 1-day
+   (user, profile, security, notification settings, licence key, a 1-hour
    Pro trial and a welcome message), then signs the new customer in.
    Same tables EIMC-Admin reads, so the account shows up there at once,
    marked signup_source = 'website'.
@@ -13,14 +13,14 @@
    Gmail only (api/_email.js): no '+', and dotted copies of one inbox are one account.
    When email codes are required (app_policy.email_verify_required, EIMC-Admin -> Access) the
    account starts with NO trial: a 6-digit code goes to the Gmail, and entering it on the
-   website (api/account.js verifyEmailCode -> eimc.verify_email()) starts the 1-day Pro trial.
+   website (api/account.js verifyEmailCode -> eimc.verify_email()) starts the 1-hour Pro trial.
    The reply then carries { verify: { to, resendIn, minutes } } and no trialEnds. */
 import crypto from 'node:crypto';
 import { one, tx } from './_db.js';
 import { body, clientIp, createSession, fail, sameOrigin, send } from './_session.js';
 import { EmailError, canonical, codesRequired, gmailOnly, sendCode } from './_email.js';
 
-const TRIAL_DAYS = 1;                 // matches TRIAL_DAYS in js/pricing-data.js
+const TRIAL_HOURS = 1;                // matches TRIAL_HOURS in js/pricing-data.js and DB verify_email()
 const PER_IP_HOUR = 3;
 
 const str = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
       await c.query(`INSERT INTO user_security (user_id) VALUES ($1)`, [u.id]);
       await c.query(`INSERT INTO notification_preferences (user_id, offers, email_marketing) VALUES ($1, $2, $2)`, [u.id, d.offers]);
 
-      // the licence key the terminal signs in with; the 1-day Pro trial (no card) starts now, or
+      // the licence key the terminal signs in with; the 1-hour Pro trial (no card) starts now, or
       // once the email code is entered when codes are required (eimc.verify_email())
       const pro = (await c.query(`SELECT max_devices FROM plans WHERE code = 'pro'`)).rows[0];
       const seats = pro?.max_devices || 1;
@@ -89,19 +89,19 @@ export default async function handler(req, res) {
       await c.query(`INSERT INTO login_history (user_id, login_id, success, ip_address, user_agent) VALUES ($1, $2, true, $3, $4)`,
         [u.id, d.email, ip, ua]);
       await c.query(`INSERT INTO audit_log (user_id, actor, action, details) VALUES ($1, 'customer', 'customer.signup', $2)`,
-        [u.id, JSON.stringify({ source: 'website', trial_days: needCode ? 0 : TRIAL_DAYS, email_code: needCode, offers: d.offers })]);
+        [u.id, JSON.stringify({ source: 'website', trial_hours: needCode ? 0 : TRIAL_HOURS, email_code: needCode, offers: d.offers })]);
       if (needCode) return { ...u, trialEnds: null };
 
       const sub = (await c.query(
         `INSERT INTO subscriptions (user_id, plan_code, billing_cycle, status, price, started_at, trial_end,
                                     current_period_start, current_period_end, auto_renew, seats)
-         VALUES ($1, 'pro', 'trial', 'trialing', 0, now(), now() + make_interval(days => $2),
-                 now(), now() + make_interval(days => $2), false, $3)
-         RETURNING trial_end`, [u.id, TRIAL_DAYS, seats])).rows[0];
+         VALUES ($1, 'pro', 'trial', 'trialing', 0, now(), now() + make_interval(hours => $2),
+                 now(), now() + make_interval(hours => $2), false, $3)
+         RETURNING trial_end`, [u.id, TRIAL_HOURS, seats])).rows[0];
 
       await c.query(`INSERT INTO notifications (user_id, channel, title, body) VALUES ($1, 'in_app', $2, $3)`, [u.id,
         `Welcome to EIMC, ${d.first}`,
-        `Your client ID is ${u.client_id}. Your 1-day Pro trial is on: download EIMC Terminal and sign in with this account (client ID or email, and your password).`]);
+        `Your client ID is ${u.client_id}. Your 1-hour Pro trial is on: download EIMC Terminal and sign in with this account (client ID or email, and your password).`]);
       return { ...u, trialEnds: sub.trial_end };
     });
 

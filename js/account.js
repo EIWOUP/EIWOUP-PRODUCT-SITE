@@ -22,6 +22,7 @@ if (!signedIn()) location.replace(`login.html?next=${encodeURIComponent('account
 /* ── small helpers ────────────────────────────────────────────────── */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const date = (d, o = {}) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata', ...o });
+const when = d => date(d, { hour: 'numeric', minute: '2-digit' });   // the trial lasts an hour: show the time too
 const time = d => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 const money = n => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const ago = d => {
@@ -126,7 +127,7 @@ function planLine() {
   if (A.pending?.startsAt) return `Pro continues on <b>${date(A.pending.startsAt)}</b>, with the first monthly charge that day.`;
   if (A.pending?.confirming) return 'Your bank is confirming your payment. Pro switches on as soon as it does.';
   if (s.status === 'free') return 'The Free plan runs every mode on demo data, with no expiry.';
-  if (s.status === 'trialing') return `Your free trial ends on <b>${date(s.currentEnd)}</b>. Nothing is charged unless you subscribe.`;
+  if (s.status === 'trialing') return `Your free trial ends at <b>${when(s.currentEnd)}</b>. Nothing is charged unless you subscribe.`;
   if (!s.hasAccess) return 'Your plan has ended. The terminal runs on demo data until you subscribe again.';
   if (s.cancelAtPeriodEnd) return `Your plan stays on until <b>${date(s.currentEnd)}</b>, then it stops. Nothing more is charged.`;
   if (s.status === 'past_due') return `Your last payment did not go through. Razorpay tries again by itself; Pro keeps working until <b>${date(s.accessUntil)}</b>.`;
@@ -242,7 +243,7 @@ S.subscription = () => {
   </div>` : ''}
   ${!A.pending && s.status === 'trialing' ? `
   <div class="banner">
-    <div><b>Your free trial ends on ${date(s.currentEnd)}.</b> Subscribe now and the first charge is on that day, so you lose no trial time.</div>
+    <div><b>Your free trial ends at ${when(s.currentEnd)}.</b> Subscribe to keep Pro on the live market after that.</div>
     <a class="btn btn-sm" href="${BUY}">Subscribe</a>
   </div>` : ''}
   ${A.sales && !A.sales.on && canSubscribe() ? `<p class="fine">${esc(A.sales.message)}</p>` : ''}
@@ -265,7 +266,7 @@ S.subscription = () => {
       <div><dt>Charged each month</dt><dd><b>${money(s.total)}</b></dd></div>
       ${s.coupon ? `<div><dt>Coupon</dt><dd>${esc(s.coupon.code)} &middot; ${money(s.coupon.discount)} off the first month</dd></div>` : ''}
       <div><dt>Current period</dt><dd>${date(s.currentStart)} &ndash; ${date(s.currentEnd)}</dd></div>
-      <div><dt>${A.upcoming ? 'Next charge' : s.status === 'trialing' ? 'Trial ends' : 'Ends on'}</dt><dd>${A.upcoming ? date(A.upcoming.date) : date(s.currentEnd)}</dd></div>
+      <div><dt>${A.upcoming ? 'Next charge' : s.status === 'trialing' ? 'Trial ends' : 'Ends on'}</dt><dd>${A.upcoming ? date(A.upcoming.date) : s.status === 'trialing' ? when(s.currentEnd) : date(s.currentEnd)}</dd></div>
       <div><dt>Pays with</dt><dd>${m ? `${esc(m.label)}${m.detail ? ' &middot; ' + esc(m.detail) : ''}` : '<span class="muted">Saved when you subscribe</span>'}</dd></div>
       <div><dt>PCs</dt><dd>${s.seats} PC${s.seats === 1 ? '' : 's'} &middot; ${A.devices.length} signed in</dd></div>
     </dl>
@@ -285,7 +286,7 @@ S.subscription = () => {
         </div>`;
       }).join('')}
     </div>
-    <p class="fine mt16">Pro is billed monthly and renews by itself. Subscribing while a trial or a paid month is still running starts the new subscription when it ends, so you never pay twice for the same days.</p>
+    <p class="fine mt16">Pro is billed monthly and renews by itself. Subscribing while a paid month is still running starts the new subscription when it ends, so you never pay twice for the same days.</p>
   </section>
 
   ${cancellable ? `

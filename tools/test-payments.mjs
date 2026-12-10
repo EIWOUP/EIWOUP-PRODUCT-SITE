@@ -349,6 +349,12 @@ async function main() {
   // ---------------------------------------------------------------- B: trial running, pays before it ends
   const B = await signUp('b');
   r = await call('/api/subscribe', null, { method: 'GET', cookie: B.cookie });
+  ok(r.json.canBuy && !r.json.startsAt, 'B (fresh 1-hour trial, under an hour left): the subscription starts at once');
+  // a longer period still running (as a paid month would be): stretch B's trial to a day
+  const stretch = uid => sql(`UPDATE eimc.subscriptions SET trial_end = now() + interval '1 day', current_period_end = now() + interval '1 day'
+                               WHERE user_id = $1 AND is_current`, [uid]);
+  await stretch(B.uid);
+  r = await call('/api/subscribe', null, { method: 'GET', cookie: B.cookie });
   const trialEnd = (await current(B.uid)).trial_end;
   ok(r.json.canBuy && Math.abs(new Date(r.json.startsAt) - new Date(trialEnd)) < 2000, 'B (in trial): the subscription would start when the trial ends');
   r = await call('/api/subscribe', { action: 'start', plan: 'pro' }, { cookie: B.cookie });
@@ -473,6 +479,7 @@ async function main() {
 
   // ---- trial still running: the discounted month starts when the trial ends
   const G = await signUp('g');
+  await stretch(G.uid);
   const trialG = (await current(G.uid)).trial_end;
   r = await call('/api/subscribe', { action: 'start', plan: 'pro', coupon: code('PCT') }, { cookie: G.cookie });
   const sidG = r.json.subscriptionId, coG = await one(`SELECT * FROM eimc.checkouts WHERE provider_subscription_id = $1`, [sidG]);

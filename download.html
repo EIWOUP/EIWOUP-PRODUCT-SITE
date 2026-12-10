@@ -28,7 +28,7 @@
 <!-- floating pill bar: arrives once the hero is behind you -->
 <div class="topbar" id="topbar">
   <a class="tb-brand" href="index.html"><b>EIMC</b></a>
-  <a class="btn btn-sm btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1 day free <span class="arw">&rarr;</span></a>
+  <a class="btn btn-sm btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1 hour free <span class="arw">&rarr;</span></a>
 </div>
 <header class="nav" id="nav">
   <div class="wrap nav-in">
@@ -56,7 +56,7 @@
       <a href="download.html">Download</a>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-sm btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1-day Pro trial <span class="arw">&rarr;</span></a>
+      <a class="btn btn-sm btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1-hour Pro trial <span class="arw">&rarr;</span></a>
     </div>
     <div class="nav-user">
       <button type="button" class="theme-tg" data-theme-toggle aria-label="Switch to light theme" title="Switch theme">
@@ -144,8 +144,8 @@
         <h2 class="d2 mb32">Ready in two minutes.</h2>
         <p class="lede mb32">No broker account, no API subscription, no token to paste each morning. EIMC brings the live market to the terminal itself.</p>
         <div class="steps">
-          <div class="step"><div><h4>Download and run the installer</h4><p>Open the downloaded file and follow the steps. It takes about a minute.</p></div></div>
-          <div class="step"><div><h4>Create your account</h4><p><a class="tlink" href="signup.html">Sign up</a> with your email and mobile number. Every new account gets a 1-day Pro trial, no card needed.</p></div></div>
+          <div class="step"><div><h4>Create your account</h4><p><a class="tlink" href="signup.html">Sign up</a> with your Gmail and mobile number, and confirm the Gmail with the 6-digit code we send. Every new account gets a 1-hour Pro trial, no card needed.</p></div></div>
+          <div class="step"><div><h4>Download and run the installer</h4><p>The download is for signed-in accounts with a confirmed Gmail. Open the downloaded file and follow the steps. It takes about a minute.</p></div></div>
           <div class="step"><div><h4>Sign in to the terminal</h4><p>Open EIMC Terminal and sign in with your <b>client ID or email</b> and your <b>password</b>. It stays signed in on that PC.</p></div></div>
           <div class="step"><div><h4>The market is live</h4><p>On Pro or the trial, the live market streams in automatically. On Free, every mode runs on demo data.</p></div></div>
         </div>
@@ -218,9 +218,9 @@
 
 <section class="close-band">
   <div class="wrap">
-    <h2 class="d2">One day of Pro, free.</h2>
-    <p class="lede">Install the free version first if you like — the trial will still be there when you want the live market.</p>
-    <div class="btns"><a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1-day Pro trial</a><a class="btn btn-lg" href="pricing.html">Compare the plans</a></div>
+    <h2 class="d2">One hour of Pro, free.</h2>
+    <p class="lede">Your hour of Pro starts when you confirm your Gmail, and the installer is ready in about two minutes.</p>
+    <div class="btns"><a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1-hour Pro trial</a><a class="btn btn-lg" href="pricing.html">Compare the plans</a></div>
   </div>
 </section>
 
@@ -256,7 +256,7 @@
         <ul>
           <li><a href="why.html">Why EIMC</a></li>
           <li><a href="pricing.html">Pricing</a></li>
-          <li><a href="buy.html?plan=pro&amp;cycle=monthly">1-day Pro trial</a></li>
+          <li><a href="buy.html?plan=pro&amp;cycle=monthly">1-hour Pro trial</a></li>
         </ul>
       </div>
       <div>
@@ -283,6 +283,9 @@
 <script type="module">
   // The installer and its version come from EIMC-Admin → Releases & access (the release
   // marked latest), through /api/app/status: publishing a release there updates this page.
+  // The installer is for signed-in customers with a verified Gmail: the button goes through
+  // /api/account?download (api/_download.js), which signs in / verifies first, then starts it.
+  import { signedIn } from '/js/auth.js';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('dl'), meta = document.getElementById('dl-meta'), check = document.getElementById('dl-check');
   const off = text => { btn.textContent = text; btn.classList.add('is-off'); btn.addEventListener('click', e => e.preventDefault()); };
@@ -290,15 +293,24 @@
     const r = await fetch('/api/app/status?for=site', { headers: { Accept: 'application/json' } });
     const v = r.ok ? (await r.json()).version : null;
     if (v?.latest && v.downloadUrl && /^https:\/\//.test(v.downloadUrl)) {
-      btn.href = v.downloadUrl;
+      const inn = signedIn(), qs = new URLSearchParams(location.search);
+      btn.href = '/api/account?download';
       btn.removeAttribute('aria-disabled');
-      btn.textContent = `Download EIMC Terminal ${v.latest}`;
+      btn.textContent = inn ? `Download EIMC Terminal ${v.latest}` : `Sign in to download ${v.latest}`;
       const bits = [`Version ${esc(v.latest)}`];
       if (v.releasedAt) bits.push(new Date(v.releasedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }));
       if (v.sizeBytes) bits.push(`${(v.sizeBytes / 1048576).toFixed(0)} MB`);
       bits.push('Windows 10 / 11, 64-bit', 'free forever on demo data');
-      meta.innerHTML = bits.join(' &nbsp;&middot;&nbsp; ');
-      if (v.notes) {
+      meta.innerHTML = bits.join(' &nbsp;&middot;&nbsp; ')
+        + '<br>The download is for EIMC accounts with a verified Gmail. No account yet? <a class="tlink" href="signup.html">Sign up free</a>.';
+      if (qs.get('dl') === 'expired') {
+        check.hidden = false;
+        check.innerHTML = '<b>That download link has expired.</b> Download links last 10 minutes: press the button above for a new one.';
+      } else if (qs.get('get') === '1' && inn) {
+        history.replaceState(null, '', location.pathname);
+        location.href = btn.href;                    // just signed in to download: start it
+      }
+      if (v.notes && qs.get('dl') !== 'expired') {
         check.hidden = false;
         check.innerHTML = `<b>What is new in ${esc(v.latest)}.</b> ${esc(v.notes)}`;
       }

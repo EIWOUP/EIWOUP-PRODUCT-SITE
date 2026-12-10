@@ -148,7 +148,7 @@ export function renderStack(host) {
           and the stack still cannot show futures liquidity on your NIFTY chart.
         </div>
         <a class="btn btn-gold btn-block mt24" href="buy.html?plan=pro&amp;cycle=monthly">
-          Start with 1 day of Pro, free <span class="arw">&rarr;</span></a>
+          Start with 1 hour of Pro, free <span class="arw">&rarr;</span></a>
         <p class="st-fine">No card for the trial. ${money(pro.monthly)}/month after, if you keep it.</p>
       </div>
     </div>

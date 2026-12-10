@@ -52,7 +52,7 @@ export async function salesOpen() {
   if (!configured()) return { on: false, mode: null, message: 'Online payments are not switched on yet. Write to support@eimc.app to subscribe.' };
   if (mode() === 'live' && String(process.env.EIMC_SELL_BEFORE_LIVE || '').trim() !== '1') {
     const p = await one(`SELECT relay_enabled FROM app_policy`);
-    if (!p?.relay_enabled) return { on: false, mode: 'live', message: 'Pro goes on sale the day live market data starts. Until then the 1-day trial and the Free plan work as normal.' };
+    if (!p?.relay_enabled) return { on: false, mode: 'live', message: 'Pro goes on sale the day live market data starts. Until then the 1-hour trial and the Free plan work as normal.' };
   }
   return { on: true, mode: mode(), message: null };
 }

@@ -6,7 +6,7 @@
    ════════════════════════════════════════════════════════════════════ */
 
 import {
-  PLANS, CAPS, CURRENCY, TRIAL_DAYS,
+  PLANS, CAPS, CURRENCY, TRIAL_HOURS,
   inr, hasCap,
 } from '/js/pricing-data.js';
 
@@ -83,7 +83,7 @@ export function renderCompare(host) {
       </tr>
       ${CAPS.map(c => `<tr><td class="cap">${c.name}</td>${PLANS.map(p => cell(p, c.key)).join('')}</tr>`).join('')}
       <tr>
-        <td class="cap"><b>${TRIAL_DAYS}-day free trial</b></td>
+        <td class="cap"><b>${TRIAL_HOURS}-hour free trial</b></td>
         ${PLANS.map(p => p.trial ? '<td class="pc y">&#10003;</td>' : '<td class="pc n">&mdash;</td>').join('')}
       </tr>
     </tbody>

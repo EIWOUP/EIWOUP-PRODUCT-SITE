@@ -12,7 +12,7 @@
 
 export const CURRENCY = '₹';
 export const GST_RATE = 0.18;           // India, SaaS
-export const TRIAL_DAYS = 1;            // the Pro trial offer (monthly billing only)
+export const TRIAL_HOURS = 1;           // the Pro trial offer (monthly billing only); api/signup.js + DB verify_email()
 
 
 /* The 11 capabilities, in the order the pricing table lists them.
@@ -62,7 +62,7 @@ export const PLANS = [
     demoOnly: false,
     liveData: true,
     trial: true,
-    cta: 'Start 1-day free trial',
+    cta: 'Start 1-hour free trial',
     highlights: [
       'Live NSE / BSE / MCX market data, straight from EIMC',
       'Tick-by-tick live candles, 10 timeframes',

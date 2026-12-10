@@ -11,6 +11,7 @@ import { many, one, q, tx } from './_db.js';
 import { body, clientIp, currentUser, fail, sameOrigin, send } from './_session.js';
 import { EmailError, canonical, checkCode, emailState, gmailOnly, resendIn, sendCode } from './_email.js';
 import { cancelAtGateway, gatewaySub, paiseOf, salesOpen } from './_billing.js';
+import { sendToInstaller } from './_download.js';
 
 const CATS = ['Billing & payments', 'Licence & activation', 'EIMC-DATA connection', 'Data & accuracy', 'Bug report', 'Account', 'Something else'];
 const TAGS = ['Charts', 'Order flow', 'Options', 'Setups', 'Trading', 'Terminal', 'Platform', 'Account'];
@@ -440,6 +441,8 @@ const EMAIL_ACTIONS = new Set(['sendEmailCode', 'verifyEmailCode', 'changeSignup
 export default async function handler(req, res) {
   try {
     const me = await currentUser(req);
+    // GET /api/account?download -> the installer, for a signed-in, verified customer (api/_download.js)
+    if (req.method === 'GET' && new URL(req.url, 'http://x').searchParams.has('download')) return await sendToInstaller(req, res, me);
     if (!me) return fail(res, 401, 'Your session has ended. Please log in again.', 'expired');
     const uid = String(me.user_id);
 

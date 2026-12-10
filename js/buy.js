@@ -19,7 +19,7 @@
    now and what each month costs after that.
    ════════════════════════════════════════════════════════════════════ */
 
-import { PLANS, inr, CURRENCY, GST_RATE, TRIAL_DAYS, CAPS, hasCap, mainPlan } from '/js/pricing-data.js';
+import { PLANS, inr, CURRENCY, GST_RATE, TRIAL_HOURS, CAPS, hasCap, mainPlan } from '/js/pricing-data.js';
 import { signedIn } from '/js/auth.js';
 
 const q = new URLSearchParams(location.search);
@@ -31,7 +31,7 @@ const side = document.getElementById('order-side');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const date = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const money = n => `${CURRENCY}${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
-const days = TRIAL_DAYS === 1 ? 'day' : 'days';
+const hours = TRIAL_HOURS === 1 ? 'hour' : 'hours';
 
 const WA_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 let wa = false;   // sold on WhatsApp (set from /api/subscribe)
@@ -185,7 +185,7 @@ function payArea(st, total) {
   }
   if (!st.signedIn) {
     return `
-      <a class="btn btn-block btn-gold mt24" href="signup.html">Create account &amp; start my ${TRIAL_DAYS}-${days} trial</a>
+      <a class="btn btn-block btn-gold mt24" href="signup.html">Create account &amp; start my ${TRIAL_HOURS}-hour trial</a>
       <p class="dim mt16" style="font-size:12.5px">The trial is free and takes no card. Already have an account?
         <a class="tlink" href="login.html?next=${encodeURIComponent(here)}">Log in to subscribe</a></p>`;
   }
@@ -367,7 +367,7 @@ function renderSide() {
       </p>
     </div>
     <div class="note mt24">
-      <b>Not sure yet?</b> Every new account gets ${TRIAL_DAYS} ${days} of ${esc(plan.name)} free, no card needed, and
+      <b>Not sure yet?</b> Every new account gets ${TRIAL_HOURS} ${hours} of ${esc(plan.name)} free, no card needed, and
       the Free plan runs every mode on demo data with no expiry. <a class="tlink" href="pricing.html">Compare the plans</a>
     </div>`;
 }

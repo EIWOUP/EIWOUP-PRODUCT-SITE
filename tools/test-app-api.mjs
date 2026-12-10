@@ -87,7 +87,7 @@ async function main() {
   ok(/s-maxage=30/.test(r.headers.get('cache-control') || ''), 'status is edge-cacheable');
   ok(r.json.service.down === false && Array.isArray(r.json.notices), 'status has service + notices');
 
-  // a real customer, made by the site's own sign-up (1-day Pro trial, 1 device)
+  // a real customer, made by the site's own sign-up (1-hour Pro trial, 1 device)
   const tag = crypto.randomBytes(4).toString('hex');
   const email = `apptest.${tag}@gmail.com`, password = 'Test1234pass';
   const phone = '9' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
@@ -96,8 +96,42 @@ async function main() {
   const uid = r.json.userId;
   const cid = r.json.clientId;
   ok(/^EIMC[1-9]\d{7}$/.test(cid), `sign-up gives an EIMC + 8 digit client ID (${cid})`);
+  const signupTrial = (await sql(`SELECT trial_end - started_at AS len FROM subscriptions WHERE user_id = $1 AND is_current`, [uid])).rows[0];
+  if (signupTrial) ok(signupTrial.len.hours === 1 && !signupTrial.len.days, 'the sign-up trial lasts 1 hour');
   r = await call('/api/login', { id: cid.toLowerCase(), password });
   ok(r.status === 200, `website sign-in with the client ID in lower case (${r.status} ${r.json?.error || ''})`);
+  const sid = (r.headers.get('set-cookie') || '').split(';')[0];
+
+  // the installer: only for a signed-in customer with a verified Gmail (api/_download.js + middleware.js)
+  const get = (p, cookie) => fetch(BASE + p, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  const file = fs.readdirSync(path.join(root, 'download')).find(f => f.endsWith('.exe'));
+  const oldUrl = (await sql(`SELECT download_url FROM app_releases WHERE is_latest`)).rows[0]?.download_url;
+  await sql(`UPDATE app_releases SET download_url = $1 WHERE is_latest`, [`https://eimc.vercel.app/download/${file}`]);
+  try {
+    let d = await get('/api/account?download');
+    ok(d.status === 302 && d.headers.get('location') === '/login.html?next=download.html%3Fget%3D1', 'download signed out -> sign in, then back to download');
+    d = await get(`/download/${file}`);
+    ok(d.status === 302 && new URL(d.headers.get('location')).pathname === '/api/account', 'the installer address alone -> the sign-in check');
+    d = await get(`/download/${file}?t=9999999999.${uid}.${'A'.repeat(43)}`);
+    ok(d.status === 302 && /\/download\.html\?dl=expired$/.test(d.headers.get('location')), 'a forged ticket is refused (no loop)');
+    await sql(`UPDATE users SET email_verified = false WHERE id = $1`, [uid]);
+    d = await get('/api/account?download', sid);
+    ok(d.status === 302 && d.headers.get('location') === '/signup.html?verify=1', 'unverified email -> enter the code first');
+    await sql(`UPDATE users SET email_verified = true WHERE id = $1`, [uid]);
+    d = await get('/api/account?download', sid);
+    const to = d.headers.get('location') || '';
+    ok(d.status === 302 && to.startsWith(`/download/${file}?t=`), 'verified and signed in -> the installer with a ticket');
+    d = await get(to);
+    ok(d.status === 200, `the ticket opens the installer (${d.status})`);
+    await d.body?.cancel();
+    const [exp, who, sg] = to.split('?t=')[1].split('.');
+    d = await get(`/download/other.exe?t=${exp}.${who}.${sg}`);
+    ok(d.status === 302 && /dl=expired/.test(d.headers.get('location')), 'a ticket opens only its own file');
+    d = await get(`/download/${file}?t=${exp}.${Number(who) + 1}.${sg}`);
+    ok(d.status === 302 && /dl=expired/.test(d.headers.get('location')), 'a ticket is bound to its customer');
+  } finally {
+    await sql(`UPDATE app_releases SET download_url = $1 WHERE is_latest`, [oldUrl]);
+  }
 
   // sign-in failures
   r = await call('/api/app/login', { id: email, password: 'wrong-pass1', device_id: devA, app_version: VER });

@@ -1,6 +1,6 @@
 'use strict';
 /* The sign-up page: create an account (Gmail only), sign in, then the 6-digit code from the
-   Gmail starts the 1-day Pro trial. Everything that matters is checked again on the server
+   Gmail starts the 1-hour Pro trial. Everything that matters is checked again on the server
    (api/signup.js, api/account.js, api/_email.js).
    signup.html?verify=1 opens straight on the code step: the account, buy and login pages send
    a signed-in customer whose email is not confirmed yet here. */

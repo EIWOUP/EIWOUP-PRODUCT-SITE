@@ -45,6 +45,16 @@ http.createServer(async (req, res) => {
       reply.headers.forEach((v, k) => res.setHeader(k, v));
       return res.end(Buffer.from(await reply.arrayBuffer()));
     }
+    // middleware.js, as Vercel runs it before the static files it matches (/download/*)
+    if (url.pathname.startsWith('/download/')) {
+      const mw = await import(pathToFileURL(path.join(root, 'middleware.js')).href);
+      const reply = await mw.default(new Request(url, { method: req.method }));
+      if (reply && reply.headers.get('x-middleware-next') !== '1') {
+        res.statusCode = reply.status;
+        reply.headers.forEach((v, k) => res.setHeader(k, v));
+        return res.end(Buffer.from(await reply.arrayBuffer()));
+      }
+    }
     let p = decodeURIComponent(url.pathname);
     if (p.endsWith('/')) p += 'index.html';
     const file = path.normalize(path.join(root, p));
