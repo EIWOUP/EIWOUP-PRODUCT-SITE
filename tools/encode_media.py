@@ -40,6 +40,8 @@ JOBS = {
                  poster="hero-poster.webp", start=0, dur=40, crf=17),
     "orderbook": dict(src=SRC / "Features" / "feature - Order Book.mp4", out="orderbook.mp4",
                       poster="orderbook-poster.webp", start=0, dur=None, crf=17),
+    "moneyflow": dict(src=SRC / "Features" / "Feature-MoneyFlow.MP4", out="moneyflow.mp4",
+                      poster="moneyflow-poster.webp", start=0, dur=None, crf=17),
     "optionflow": dict(src=SRC / "Features" / "Feature - Option Flow.MOV", out="optionflow.mp4",
                        poster="optionflow-poster.webp", start=0, dur=None, crf=16),
     "optionchain": dict(src=SRC / "Features" / "FEATURE-Option Chain.MP4", out="optionchain.mp4",

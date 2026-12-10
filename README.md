@@ -52,7 +52,7 @@ The golden volume profile stays gold inside the replicas, because in the product
 | Where | What |
 |---|---|
 | Home hero | `media/hero.mp4` in a golden split: the rounded "EIMC Terminal" window at 61.8 % of the screen, title and buttons in the 38.2 % beside it. It rises in once and settles flat; the ambient glow (sampled from the video), running border light, grid floor, reflection and a guided tour of six real screen areas sit around it, never moving or resampling it. |
-| Features → *Watch it work* (`#watch`) | Videos (REC 01 order book, REC 05 option chain) at 61.8 % in rounded cards; screenshots (SHOT 04 golden-profile plan, SHOT 06 smart money, SHOT 07 indicators, SHOT 08 replay) full-width at 1:1; all with text below. REC 02 option flow (372×858) and SHOT 03 bias (363×548) at 1:1 beside their copy. Frames never move; the border light, breathing glow and bobbing labels (under the picture) carry the motion. Clips load only when their block approaches and play only while visible. |
+| Features → *Watch it work* (`#watch`) | Eleven blocks, in order: REC 01 order book, REC 02 money flow, REC 03 heatmap, REC 04 option flow, REC 05 footprint, SHOT 06 bias, SHOT 07 golden volume profile, REC 08 option chain, SHOT 09 smart money, SHOT 10 indicators, SHOT 11 replay. Full-screen recordings (1920×1080) are `.sc.wide` blocks with the copy below; REC 04 option flow (372×858) and SHOT 06 bias (363×548) sit at 1:1 beside their copy. Inserting a block renumbers every one after it (the label appears three times per block: comment, `.sc-rec`, `.sc-tag`). Frames never move; the border light, breathing glow and bobbing labels (under the picture) carry the motion. Clips load only when their block approaches and play only while visible. |
 
 **Gallery.** Clicking any showcase frame, or its "Wide view" button, opens a gallery. The screen assembles in a circle spreading from the point you clicked. Particles sampled from its own pixels burst out and settle while it sharpens out of a blur and fades in, and it dissolves in a circle from the point you click. ‹ › and the arrow keys step through the screens, and one click anywhere (or Esc) closes it. Key 1 shows true pixels (`gallery()` in `js/media.js`).
 
@@ -65,7 +65,7 @@ The particles are tiny (most are one screen pixel, some a little larger), and th
 **Sharpness rule.** Every recording and screenshot is a `[data-px]` element with its source size in `--nw`/`--nh`. `js/media.js` sizes it to source pixels ÷ devicePixelRatio and nudges it onto whole device pixels; it falls back to fit-to-width only on screens narrower than the source. Never put a transform, float, tilt or pixel-altering overlay on the media itself. Verified by screenshotting the page and finding `bias.png` and `gvp-plan.png` in it with 100.00% identical pixels.
 
 The raw files live in `MEEEEDIAAA/` (excluded from deploys by `.vercelignore` and from git).
-`media/*.mp4` are encoded with `python tools/encode_media.py` (native resolution, CRF 16–17, SSIM ≥ 0.995 against the originals): hero 8.5 MB (first 40 s), order book 9.5 MB, option flow 2.9 MB, option chain 7.9 MB, liquidity heatmap 7.6 MB, footprint & delta 15.2 MB. Re-run it after replacing a recording; tune segments and quality in its `JOBS` table.
+`media/*.mp4` are encoded with `python tools/encode_media.py` (native resolution, CRF 16–17, SSIM ≥ 0.995 against the originals): hero 8.5 MB (first 40 s), order book 9.5 MB, money flow 9.7 MB, option flow 2.9 MB, option chain 7.9 MB, liquidity heatmap 7.6 MB, footprint & delta 15.2 MB. Re-run it after replacing a recording; tune segments and quality in its `JOBS` table.
 
 The palette still comes from `/static/css/boot.css` for anything the product owns. **The
 boot splash is unaffected by the site theme**: `.boot-word`, `.boot-sub` and `.boot-status`
@@ -102,7 +102,7 @@ index.html          Home — the conversion path, in order:
 why.html            Why EIMC — the thesis, the rival comparison, the claim table
                     (each number and the test file behind it), what we will NOT claim,
                     and an honest "buy something else if" list
-features.html       Watch it work (3 recordings, 5 screenshots), the four modes in depth, DQRS,
+features.html       Watch it work (6 recordings, 5 screenshots), the four modes in depth, DQRS,
                     levels, replay, chain, flow, trading, insights, NIFTY depth,
                     one session, and the searchable inventory
 performance.html    Rendering notes, the full figures table, live FPS meter
