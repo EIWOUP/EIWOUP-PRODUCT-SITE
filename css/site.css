@@ -476,36 +476,17 @@ body.nav-up .topbar.in { opacity: 0; pointer-events: none; transform: translate(
 .brand .bt b { display: block; font: 700 14.5px/1 var(--sans); letter-spacing: .11em; color: var(--bone); }
 .brand .bt span { display: block; font: 400 7.5px/1 var(--sans); letter-spacing: .32em; color: var(--ash); margin-top: 4px; }
 .nav-links { display: flex; align-items: center; gap: 2px; }
-.nav-links > a, .nav-links > .mm > button, .nav-links > .mm > a {
+.nav-links > a {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px;
   font: 400 14.5px/1 var(--sans); color: var(--smoke); transition: color .15s, background .15s;
 }
-.nav-links > a:hover, .nav-links > .mm > button:hover, .nav-links > .mm > a:hover { color: var(--bone); background: rgb(var(--tint) / .05); }
+.nav-links > a:hover { color: var(--bone); background: rgb(var(--tint) / .05); }
 .nav-links > a.on { color: var(--bone); font-weight: 700; }
 .nav-cta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .burger { display: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line); align-items: center; justify-content: center; margin-left: auto; }
 .burger i { display: block; width: 15px; height: 1px; background: var(--bone); position: relative; }
 .burger i::before, .burger i::after { content: ""; position: absolute; left: 0; width: 15px; height: 1px; background: var(--bone); }
 .burger i::before { top: -5px; } .burger i::after { top: 5px; }
-
-/* mega menu */
-.mm { position: relative; }
-.mm > button::after, .mm > a::after { content: ""; width: 5px; height: 5px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg) translate(-1px,-1px); opacity: .6; }
-.mm-panel {
-  position: absolute; top: calc(100% + 10px); left: -16px; width: 700px; padding: 10px;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
-  background: rgb(var(--g1) / .98); backdrop-filter: blur(18px);
-  border: 1px solid var(--line); border-radius: 14px;
-  box-shadow: 0 34px 80px -24px rgb(var(--sh) / var(--sh-k));
-  opacity: 0; visibility: hidden; transform: translateY(-6px);
-  transition: opacity .18s ease, transform .18s ease, visibility .18s;
-}
-.mm:hover .mm-panel, .mm:focus-within .mm-panel { opacity: 1; visibility: visible; transform: none; }
-.mm-item { display: block; padding: 13px 14px; border-radius: 9px; transition: background .15s; }
-.mm-item:hover { background: rgb(var(--tint) / .05); }
-.mm-item b { display: block; font: 700 13.5px/1.3 var(--sans); color: var(--bone); margin-bottom: 4px; }
-.mm-item span { display: block; font-size: 12.5px; line-height: 1.5; color: var(--ash); }
-.mm-item i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 8px; vertical-align: middle; background: var(--mc, var(--gold)); }
 
 /* ══════════════════════════════════════════════════════════ CURSOR
    A gold wash that follows the pointer. js/fx.js writes --mx/--my as
@@ -923,8 +904,7 @@ table.oc-t .oibar span { position: relative; }
     position: absolute; left: 14px; right: 14px; top: 76px; padding: 10px;
     background: rgb(var(--g1) / .99); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 34px 80px -24px rgb(var(--sh) / var(--sh-k));
   }
-  .nav.open .nav-links > a, .nav.open .nav-links > .mm > button, .nav.open .nav-links > .mm > a { height: 44px; padding: 0 14px; width: 100%; }
-  .nav.open .mm-panel { display: none; }
+  .nav.open .nav-links > a { height: 44px; padding: 0 14px; width: 100%; }
   .burger { display: flex; }
   .band { padding: 82px 0; }
   .hero { padding: 120px 0 0; }
@@ -1052,7 +1032,7 @@ html[data-theme="light"] .btn-gold:hover, html[data-theme="light"] .btn-gold:foc
 }
 html[data-theme="light"] .nav.stuck { background: rgb(255 255 255 / .82); box-shadow: 0 1px 0 var(--line), 0 12px 30px -24px rgb(20 32 72 / .35); }
 html[data-theme="light"] .topbar { background: rgb(255 255 255 / .9); }
-html[data-theme="light"] :is(.mm-panel, .acct-pop) { background: rgb(255 255 255 / .98); box-shadow: 0 30px 60px -28px rgb(20 32 72 / .4), 0 0 0 1px var(--line-2); }
+html[data-theme="light"] .acct-pop { background: rgb(255 255 255 / .98); box-shadow: 0 30px 60px -28px rgb(20 32 72 / .4), 0 0 0 1px var(--line-2); }
 html[data-theme="light"] .pill.red { box-shadow: none; }
 html[data-theme="light"] .perks li::before { box-shadow: none; }
 html[data-theme="light"] .footer { background: #eceff5; }
