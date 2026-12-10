@@ -20,9 +20,13 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.webm': 'video/webm', '.txt': 'text/plain', '.xml': 'application/xml' };
 const PORT = +process.env.PORT || 3000;
+// vercel.json rewrites with a fixed source path (e.g. /api/logout -> /api/login?logout=1)
+const REWRITES = Object.fromEntries((JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).rewrites || [])
+  .filter(r => !/[:(*]/.test(r.source)).map(r => [r.source, r.destination]));
 
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
+  let url = new URL(req.url, `http://${req.headers.host}`);
+  if (REWRITES[url.pathname]) { url = new URL(REWRITES[url.pathname], url); req.url = url.pathname + url.search; }
   try {
     // /api/<name> and one folder deep, /api/<folder>/<name> (Vercel routes api/app/login.js the
     // same way). Names starting with "_" are helpers, never routes.

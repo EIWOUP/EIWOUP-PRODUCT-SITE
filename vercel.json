@@ -3,6 +3,9 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "regions": ["sin1"],
+  "rewrites": [
+    { "source": "/api/logout", "destination": "/api/login?logout=1" }
+  ],
   "redirects": [
     { "source": "/offer.html", "destination": "/pricing.html", "permanent": true },
     { "source": "/offer", "destination": "/pricing.html", "permanent": true }

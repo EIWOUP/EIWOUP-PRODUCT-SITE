@@ -129,6 +129,11 @@ async function main() {
     ok(d.status === 302 && /dl=expired/.test(d.headers.get('location')), 'a ticket opens only its own file');
     d = await get(`/download/${file}?t=${exp}.${Number(who) + 1}.${sg}`);
     ok(d.status === 302 && /dl=expired/.test(d.headers.get('location')), 'a ticket is bound to its customer');
+    // /api/logout is served by the login function (vercel.json rewrite)
+    d = await fetch(BASE + '/api/logout', { method: 'POST', headers: { cookie: sid, 'content-type': 'application/json' }, body: '{}' });
+    ok(d.status === 200 && (await d.json()).ok === true, 'POST /api/logout signs the browser out');
+    d = await get('/api/account?download', sid);
+    ok(d.status === 302 && d.headers.get('location').startsWith('/login.html'), '...and that session can no longer download');
   } finally {
     await sql(`UPDATE app_releases SET download_url = $1 WHERE is_latest`, [oldUrl]);
   }

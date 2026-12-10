@@ -1,7 +1,10 @@
 /* POST /api/login  { id, password, remember }  ->  { userId, name, expires }
-   id may be the Client ID, email or mobile number. */
+   id may be the Client ID, email or mobile number.
+   POST /api/logout is served here too (vercel.json rewrites it to /api/login?logout=1): it revokes
+   this browser's session and clears the cookie. One function for both keeps the site within
+   Vercel Hobby's 12 functions now that middleware.js (the installer lock) counts as one. */
 import { one, q } from './_db.js';
-import { body, clientIp, createSession, fail, sameOrigin, send } from './_session.js';
+import { body, clientIp, createSession, endSession, fail, sameOrigin, send } from './_session.js';
 
 const MAX_FAILS = 5;          // per login id, and per IP (x4), in the window below
 const WINDOW_MIN = 15;
@@ -10,6 +13,10 @@ const BAD = 'That client ID and password do not match.';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'Method not allowed.');
   if (!sameOrigin(req)) return fail(res, 403, 'Bad origin.');
+  if (new URL(req.url, 'http://x').searchParams.has('logout')) {
+    try { await endSession(req, res); } catch (e) { console.error('logout', e); }
+    return send(res, 200, { ok: true });
+  }
   try {
     const b = await body(req);
     const id = String(b.id || '').trim().slice(0, 120);
