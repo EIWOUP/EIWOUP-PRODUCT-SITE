@@ -292,7 +292,7 @@ itself each month. Nothing about cards is stored here beyond the last 4 digits o
 ## Site notices, download page, legal pages
 
 - **Notices**: "service down" and announcements shown on the site (EIMC-Admin → Releases & access) appear on every page, bottom centre (`js/notices.js`); a closed notice stays closed until it changes.
-- **Download**: `download.html` takes the installer link, version, size, notes and SHA-256 from the release marked latest in EIMC-Admin (via `/api/app/status`). Host the installer anywhere with an `https://` link and paste it there.
+- **Download**: `download.html` takes the installer link, version, size, notes and SHA-256 from the release marked latest in EIMC-Admin (via `/api/app/status`). Host the installer anywhere with an `https://` link and paste it there. The Download button opens a popup first (`js/download-guide.js`): it shows the two Windows clicks (More info → Run anyway) copied from the `#windows-warning` section, and only its own button starts the installer. The pictures assemble with the gallery's pixel dust, packaged for reuse in `js/dust.js` (the gallery in `js/media.js` keeps its own copy).
 - **Legal**: `terms.html`, `privacy.html`, `refund.html` (with delivery), `contact.html`, linked from every footer and from the checkout. Seller details come from `js/business.js`.
 
 ## Light theme

@@ -491,3 +491,59 @@ tr.st-sum .st-p b { font-size: 1.25rem; color: var(--bone); letter-spacing: -.03
   .ww-then { padding-top: 0; justify-self: center; transform: rotate(90deg); }
 }
 @media (prefers-reduced-motion: reduce) { .ww-ring { animation: none; } }
+
+/* ── download.html: the popup the Download button opens first (js/download-guide.js) ──
+   Same entrance as the Features gallery: the page fades back behind a blur and the two
+   screenshots assemble out of their own pixels (js/dust.js) from the button you pressed.
+   It stays dark in the light theme, like the gallery (css/site.css, "screens stay dark"). */
+html.dg-lock { overflow: hidden; }
+.dg { position: fixed; inset: 0; z-index: 160; }
+.dg[hidden] { display: none; }
+.dg-veil {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(85% 85% at 50% 50%, rgb(var(--g1) / .84), rgb(var(--g0) / .96));
+  backdrop-filter: blur(16px) saturate(125%); -webkit-backdrop-filter: blur(16px) saturate(125%);
+  transition: opacity .8s cubic-bezier(.2,.7,.2,1);
+}
+.dg.on .dg-veil { opacity: 1; }
+.dg-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; place-items: start center; padding: 24px 20px; }
+.dg-card {
+  position: relative; width: min(900px, 100%); margin: auto 0; padding: 28px 32px 24px;
+  border-radius: 18px; border: 1px solid rgb(var(--tint) / .12);
+  background: linear-gradient(160deg, rgb(var(--g2) / .92), rgb(var(--g1) / .9));
+  box-shadow: 0 40px 120px -30px rgb(0 0 0 / .8), 0 0 170px -60px var(--gold);
+  color: var(--smoke);
+}
+.dg-card > :not(.dg-steps) { opacity: 0; filter: blur(10px); transform: translateY(8px); transition: opacity .7s .2s, filter .7s .2s, transform .7s .2s var(--ease); }
+.dg.on .dg-card > :not(.dg-steps) { opacity: 1; filter: blur(0); transform: none; }
+.dg-card { background-clip: padding-box; transition: background-color .5s; }
+.dg:not(.on) .dg-card { background: transparent; border-color: transparent; box-shadow: none; transition: background .5s, border-color .5s, box-shadow .5s; }
+.dg-x { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: rgb(var(--tint) / .04); color: var(--bone-2); cursor: pointer; }
+.dg-x:hover { background: rgb(var(--acc) / .2); border-color: rgb(var(--acc) / .6); color: var(--bone); }
+.dg-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.dg-kick { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ffd60a; margin: 0 48px 10px 0; }
+.dg-h { font-size: clamp(24px, 3vw, 34px); line-height: 1.15; font-weight: 700; color: var(--bone); margin: 0 40px 12px 0; }
+.dg-h em { font-style: normal; color: var(--gold-hi); }
+.dg-lede { font-size: 15px; line-height: 1.55; margin: 0 0 18px; max-width: 760px; }
+.dg-lede b, .dg-small b { color: var(--bone); }
+.dg-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; margin-top: 22px; }
+.dg-go { min-width: 300px; justify-content: center; }
+.dg-small { text-align: center; font-size: 13px; margin: 14px 0 0; color: var(--ash); }
+/* the pictures: hidden while the shader draws them (.gl), arrows fade in once they settle (.lit) */
+.dg .ww-shot { background: transparent; box-shadow: none; transition: box-shadow .5s; }
+.dg .ww-shot.lit { box-shadow: 0 0 0 1px rgb(var(--tint) / .16), 0 18px 50px -18px rgb(0 0 0 / .7); }
+.dg .ww-shot.gl img { opacity: 0; }
+.dg .ww-shot svg { opacity: 0; transition: opacity .45s ease; }
+.dg .ww-shot.lit svg { opacity: 1; }
+.dg .ww-step figcaption { color: var(--bone-2); }
+.dg:not(.on) .ww-step figcaption, .dg:not(.on) .ww-then { opacity: 0; transition: opacity .4s; }
+.dg .ww-step figcaption, .dg .ww-then { transition: opacity .7s .3s; }
+.dg .rv { opacity: 1; transform: none; }
+.dg-dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (max-width: 620px) {
+  .dg-scroll { padding: 12px 10px; }
+  .dg-card { padding: 26px 18px 22px; }
+  .dg-go { min-width: 0; width: 100%; }
+  .dg-no { width: 100%; }
+}
+.dg .ww-step figcaption { font-size: 15px; min-height: 44px; margin-bottom: 10px; }
