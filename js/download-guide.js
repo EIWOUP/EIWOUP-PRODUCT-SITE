@@ -33,16 +33,13 @@ if (btn && steps) {
     <div class="dg-scroll">
       <div class="dg-card">
         <button type="button" class="dg-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-        <div class="dg-kick">Before you download &middot; please read</div>
-        <h2 class="dg-h" id="dg-h">Windows will show a warning box. <em>Two clicks and you are in.</em></h2>
-        <p class="dg-lede">After you open the installer, Windows shows this box for new apps it has not seen many times yet.
-          It does not mean EIMC can't run on your PC. Do not press <b>Don&rsquo;t run</b>. Do this:</p>
+        <div class="dg-kick">Before you download</div>
+        <h2 class="dg-h" id="dg-h">Windows may show this box. <em>Click 2 buttons.</em></h2>
         <div class="dg-steps"></div>
         <div class="dg-foot">
           <a class="btn btn-lg btn-gold dg-go" href="#">Download</a>
           <button type="button" class="btn btn-lg dg-no">Not now</button>
         </div>
-        <p class="dg-small">The file name starts with <b>EIMC-Setup</b>. On some PCs the box is another colour, but the buttons are the same.</p>
       </div>
     </div>
     <canvas class="dg-dust" aria-hidden="true"></canvas>`;
@@ -62,7 +59,7 @@ if (btn && steps) {
   const go = box.querySelector('.dg-go');
   const scroller = box.querySelector('.dg-scroll');
   const shots = [...box.querySelectorAll('.ww-shot')];
-  const dust = createDust(box.querySelector('.dg-dust'));
+  const dust = createDust(box.querySelector('.dg-dust'), { light: () => root.dataset.theme === 'light' });
   let state = 'closed', lastFocus = null;
 
   // decode the two pictures for the dust before anyone presses the button

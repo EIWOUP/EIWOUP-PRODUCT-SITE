@@ -16,6 +16,7 @@
    it, node gets .gl (hide the real picture with CSS); on 'in' it is
    removed again once the real picture has taken over.
    Without WebGL 2 the picture is masked and blurred with CSS instead.
+   light(): true on a light page, so the dust is painted on, not added as light.
    ════════════════════════════════════════════════════════════════════ */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -136,7 +137,7 @@ void main() {
 const PN = ['uTex', 'uView', 'uCell', 'uO', 'uPic', 'uArea', 'uRing', 'uCols', 'uIn', 'uDpr', 'uSeed'];
 const SN = ['uTex', 'uView', 'uArea', 'uO', 'uPic', 'uRing', 'uIn', 'uQ', 'uA', 'uDpr', 'uRad'];
 
-export function createDust(canvas, { radius = 10 } = {}) {
+export function createDust(canvas, { radius = 10, light = () => false } = {}) {
   const dpr = () => devicePixelRatio || 1;
   let gl = null, eng = null, tried = false;
   const tex = new Map();                    // img -> texture
@@ -270,7 +271,8 @@ export function createDust(canvas, { radius = 10 } = {}) {
     }
     u = eng.pp.u;
     gl.useProgram(eng.pp.p);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    // dark ground: the dust's light adds up; light ground: it is laid on like paint, or it would vanish
+    if (light()) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniform2f(u.uView, W, H); gl.uniform1f(u.uDpr, D);
     for (const s of list) {
       gl.bindTexture(gl.TEXTURE_2D, s.tex);

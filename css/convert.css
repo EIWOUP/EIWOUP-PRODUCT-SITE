@@ -470,7 +470,7 @@ tr.st-sum .st-p b { font-size: 1.25rem; color: var(--bone); letter-spacing: -.03
 
 /* ── download.html: "Windows protected your PC" guide (#windows-warning) ──
    Real screenshots of the Windows box, with a ring, arrow and tag drawn on top in
-   the image's own pixel space (viewBox 532×498), so they stay on target at any width. */
+   the image's own pixel space (viewBox 420×330), so they stay on target at any width. */
 .ww { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: start; }
 .ww-step { margin: 0; }
 .ww-step figcaption { min-height: 52px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; font-size: 17px; line-height: 1.45; color: var(--bone-2); }
@@ -495,7 +495,7 @@ tr.st-sum .st-p b { font-size: 1.25rem; color: var(--bone); letter-spacing: -.03
 /* ── download.html: the popup the Download button opens first (js/download-guide.js) ──
    Same entrance as the Features gallery: the page fades back behind a blur and the two
    screenshots assemble out of their own pixels (js/dust.js) from the button you pressed.
-   It stays dark in the light theme, like the gallery (css/site.css, "screens stay dark"). */
+   It follows the site theme (light or dark). */
 html.dg-lock { overflow: hidden; }
 .dg { position: fixed; inset: 0; z-index: 160; }
 .dg[hidden] { display: none; }
@@ -508,10 +508,10 @@ html.dg-lock { overflow: hidden; }
 .dg.on .dg-veil { opacity: 1; }
 .dg-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; place-items: start center; padding: 24px 20px; }
 .dg-card {
-  position: relative; width: min(900px, 100%); margin: auto 0; padding: 28px 32px 24px;
+  position: relative; width: min(1000px, 100%); margin: auto 0; padding: 28px 32px 24px;
   border-radius: 18px; border: 1px solid rgb(var(--tint) / .12);
   background: linear-gradient(160deg, rgb(var(--g2) / .92), rgb(var(--g1) / .9));
-  box-shadow: 0 40px 120px -30px rgb(0 0 0 / .8), 0 0 170px -60px var(--gold);
+  box-shadow: 0 40px 120px -30px rgb(var(--sh) / .8), 0 0 170px -60px var(--gold);
   color: var(--smoke);
 }
 .dg-card > :not(.dg-steps) { opacity: 0; filter: blur(10px); transform: translateY(8px); transition: opacity .7s .2s, filter .7s .2s, transform .7s .2s var(--ease); }
@@ -521,9 +521,9 @@ html.dg-lock { overflow: hidden; }
 .dg-x { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: rgb(var(--tint) / .04); color: var(--bone-2); cursor: pointer; }
 .dg-x:hover { background: rgb(var(--acc) / .2); border-color: rgb(var(--acc) / .6); color: var(--bone); }
 .dg-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.dg-kick { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ffd60a; margin: 0 48px 10px 0; }
+.dg-kick { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 0 48px 10px 0; }
 .dg-h { font-size: clamp(24px, 3vw, 34px); line-height: 1.15; font-weight: 700; color: var(--bone); margin: 0 40px 12px 0; }
-.dg-h em { font-style: normal; color: var(--gold-hi); }
+.dg-h em { font-style: normal; color: var(--gold); }
 .dg-lede { font-size: 15px; line-height: 1.55; margin: 0 0 18px; max-width: 760px; }
 .dg-lede b, .dg-small b { color: var(--bone); }
 .dg-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; margin-top: 22px; }
@@ -531,7 +531,7 @@ html.dg-lock { overflow: hidden; }
 .dg-small { text-align: center; font-size: 13px; margin: 14px 0 0; color: var(--ash); }
 /* the pictures: hidden while the shader draws them (.gl), arrows fade in once they settle (.lit) */
 .dg .ww-shot { background: transparent; box-shadow: none; transition: box-shadow .5s; }
-.dg .ww-shot.lit { box-shadow: 0 0 0 1px rgb(var(--tint) / .16), 0 18px 50px -18px rgb(0 0 0 / .7); }
+.dg .ww-shot.lit { box-shadow: 0 0 0 1px rgb(var(--tint) / .16), 0 18px 50px -18px rgb(var(--sh) / .6); }
 .dg .ww-shot.gl img { opacity: 0; }
 .dg .ww-shot svg { opacity: 0; transition: opacity .45s ease; }
 .dg .ww-shot.lit svg { opacity: 1; }
@@ -547,3 +547,5 @@ html.dg-lock { overflow: hidden; }
   .dg-no { width: 100%; }
 }
 .dg .ww-step figcaption { font-size: 15px; min-height: 44px; margin-bottom: 10px; }
+html[data-theme="light"] .dg-veil { background: radial-gradient(85% 85% at 50% 50%, rgb(var(--g0) / .72), rgb(var(--g2) / .9)); }
+html[data-theme="light"] .dg-card { background: #fff; border-color: rgb(var(--sh) / .1); box-shadow: 0 40px 100px -30px rgb(var(--sh) / .35), 0 0 160px -60px var(--gold); }

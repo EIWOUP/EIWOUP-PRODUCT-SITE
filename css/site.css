@@ -181,7 +181,7 @@ html[data-theme="light"] {
 }
 
 /* the product's own screens stay dark in the light theme */
-html[data-theme="light"] :is(.hx-screen, .sc-frame, .sc-chip, .wv, .dg, .term, .oc, .xr, .lens, .fps-live, .lg-side) {
+html[data-theme="light"] :is(.hx-screen, .sc-frame, .sc-chip, .wv, .term, .oc, .xr, .lens, .fps-live, .lg-side) {
   color-scheme: dark;
   color: var(--smoke);
   --sans: "Arimo", Arial, Helvetica, "Liberation Sans", sans-serif;
