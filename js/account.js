@@ -22,7 +22,7 @@ if (!signedIn()) location.replace(`login.html?next=${encodeURIComponent('account
 /* ── small helpers ────────────────────────────────────────────────── */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const date = (d, o = {}) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata', ...o });
-const when = d => date(d, { hour: 'numeric', minute: '2-digit' });   // the trial lasts an hour: show the time too
+const when = d => date(d, { hour: 'numeric', minute: '2-digit' });   // show the time the trial ends, not only the day
 const time = d => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 const money = n => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const ago = d => {
@@ -243,7 +243,7 @@ S.subscription = () => {
   </div>` : ''}
   ${!A.pending && s.status === 'trialing' ? `
   <div class="banner">
-    <div><b>Your free trial ends at ${when(s.currentEnd)}.</b> Subscribe to keep Pro on the live market after that.</div>
+    <div><b>Your free trial ends at ${when(s.currentEnd)}.</b> Subscribe now and the first charge is on that day, so you lose no trial time.</div>
     <a class="btn btn-sm" href="${BUY}">Subscribe</a>
   </div>` : ''}
   ${A.sales && !A.sales.on && canSubscribe() ? `<p class="fine">${esc(A.sales.message)}</p>` : ''}
@@ -286,7 +286,7 @@ S.subscription = () => {
         </div>`;
       }).join('')}
     </div>
-    <p class="fine mt16">Pro is billed monthly and renews by itself. Subscribing while a paid month is still running starts the new subscription when it ends, so you never pay twice for the same days.</p>
+    <p class="fine mt16">Pro is billed monthly and renews by itself. Subscribing while a trial or a paid month is still running starts the new subscription when it ends, so you never pay twice for the same days.</p>
   </section>
 
   ${cancellable ? `

@@ -87,7 +87,7 @@ async function main() {
   ok(/s-maxage=30/.test(r.headers.get('cache-control') || ''), 'status is edge-cacheable');
   ok(r.json.service.down === false && Array.isArray(r.json.notices), 'status has service + notices');
 
-  // a real customer, made by the site's own sign-up (1-hour Pro trial, 1 device)
+  // a real customer, made by the site's own sign-up (1-day Pro trial, 1 device)
   const tag = crypto.randomBytes(4).toString('hex');
   const email = `apptest.${tag}@gmail.com`, password = 'Test1234pass';
   const phone = '9' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
@@ -97,7 +97,7 @@ async function main() {
   const cid = r.json.clientId;
   ok(/^EIMC[1-9]\d{7}$/.test(cid), `sign-up gives an EIMC + 8 digit client ID (${cid})`);
   const signupTrial = (await sql(`SELECT trial_end - started_at AS len FROM subscriptions WHERE user_id = $1 AND is_current`, [uid])).rows[0];
-  if (signupTrial) ok(signupTrial.len.hours === 1 && !signupTrial.len.days, 'the sign-up trial lasts 1 hour');
+  if (signupTrial) ok(signupTrial.len.days === 1 && !signupTrial.len.hours, 'the sign-up trial lasts 1 day');
   r = await call('/api/login', { id: cid.toLowerCase(), password });
   ok(r.status === 200, `website sign-in with the client ID in lower case (${r.status} ${r.json?.error || ''})`);
   const sid = (r.headers.get('set-cookie') || '').split(';')[0];

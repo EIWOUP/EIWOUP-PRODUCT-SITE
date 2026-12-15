@@ -349,10 +349,14 @@ async function main() {
   // ---------------------------------------------------------------- B: trial running, pays before it ends
   const B = await signUp('b');
   r = await call('/api/subscribe', null, { method: 'GET', cookie: B.cookie });
-  ok(r.json.canBuy && !r.json.startsAt, 'B (fresh 1-hour trial, under an hour left): the subscription starts at once');
-  // a longer period still running (as a paid month would be): stretch B's trial to a day
-  const stretch = uid => sql(`UPDATE eimc.subscriptions SET trial_end = now() + interval '1 day', current_period_end = now() + interval '1 day'
-                               WHERE user_id = $1 AND is_current`, [uid]);
+  ok(r.json.canBuy && r.json.startsAt, 'B (fresh 1-day trial): the subscription waits for the trial to end');
+  // under an hour of trial left: the subscription starts at once
+  const setTrial = (uid, iv) => sql(`UPDATE eimc.subscriptions SET trial_end = now() + $2::interval, current_period_end = now() + $2::interval
+                                       WHERE user_id = $1 AND is_current`, [uid, iv]);
+  const stretch = uid => setTrial(uid, '1 day');
+  await setTrial(B.uid, '30 minutes');
+  r = await call('/api/subscribe', null, { method: 'GET', cookie: B.cookie });
+  ok(r.json.canBuy && !r.json.startsAt, 'B (under an hour of trial left): the subscription starts at once');
   await stretch(B.uid);
   r = await call('/api/subscribe', null, { method: 'GET', cookie: B.cookie });
   const trialEnd = (await current(B.uid)).trial_end;
