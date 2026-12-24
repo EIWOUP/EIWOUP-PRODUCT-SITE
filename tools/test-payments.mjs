@@ -115,7 +115,7 @@ let BASE = `http://localhost:${PORT}`;
 const servers = [];
 function startSite(port, extraEnv) {
   const proc = spawn(process.execPath, [path.join(root, 'tools', 'dev-server.mjs')], {
-    env: { ...process.env, PORT: String(port), RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '', RAZORPAY_WEBHOOK_SECRET: '', EIMC_PAYMENTS: 'razorpay', ...extraEnv },
+    env: { ...process.env, EIMC_DATABASE_URL: process.env.TEST_APP_DATABASE_URL || DB, PORT: String(port), RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '', RAZORPAY_WEBHOOK_SECRET: '', EIMC_PAYMENTS: 'razorpay', ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   proc.log = '';

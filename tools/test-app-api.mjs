@@ -31,7 +31,7 @@ const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
 const BASE = `http://localhost:${PORT}`;
 
 const server = spawn(process.execPath, [path.join(root, 'tools', 'dev-server.mjs')], {
-  env: { ...process.env, PORT: String(PORT), EIMC_SIGNING_KEY: seed, EIMC_SIGNING_KEY_ID: KID },
+  env: { ...process.env, EIMC_DATABASE_URL: process.env.TEST_APP_DATABASE_URL || DB, PORT: String(PORT), EIMC_SIGNING_KEY: seed, EIMC_SIGNING_KEY_ID: KID },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let serverLog = '';
