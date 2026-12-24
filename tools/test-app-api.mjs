@@ -27,11 +27,12 @@ const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
 const seed = privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32).toString('base64url');
 const pubRaw = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64url');
 const KID = 'test';
+const WEB_KEY = crypto.randomBytes(32).toString('hex');     // shared with the web terminal's server
 const PORT = 3000 + Math.floor(Math.random() * 900) + 50;
 const BASE = `http://localhost:${PORT}`;
 
 const server = spawn(process.execPath, [path.join(root, 'tools', 'dev-server.mjs')], {
-  env: { ...process.env, EIMC_DATABASE_URL: process.env.TEST_APP_DATABASE_URL || DB, PORT: String(PORT), EIMC_SIGNING_KEY: seed, EIMC_SIGNING_KEY_ID: KID },
+  env: { ...process.env, EIMC_DATABASE_URL: process.env.TEST_APP_DATABASE_URL || DB, PORT: String(PORT), EIMC_SIGNING_KEY: seed, EIMC_SIGNING_KEY_ID: KID, EIMC_WEB_SERVER_KEY: WEB_KEY },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let serverLog = '';
@@ -45,9 +46,9 @@ function ok(cond, what) {
   if (!cond) throw new Error(`FAIL: ${what}`);
   passed++; console.log(`ok  ${what}`);
 }
-async function call(route, payload, method = 'POST') {
+async function call(route, payload, method = 'POST', headers = {}) {
   const r = await fetch(BASE + route, {
-    method, headers: { 'content-type': 'application/json', 'user-agent': 'EIMC Terminal test', 'x-forwarded-for': IP },
+    method, headers: { 'content-type': 'application/json', 'user-agent': 'EIMC Terminal test', 'x-forwarded-for': IP, ...headers },
     body: method === 'POST' ? JSON.stringify(payload || {}) : undefined,
   });
   let json = null; try { json = await r.json(); } catch { /* not json */ }
@@ -317,6 +318,25 @@ async function main() {
   await sql(`UPDATE users SET status = 'suspended' WHERE id = $1`, [uid]);
   r = await call('/api/app/login', { id: email, password, device_id: devA, app_version: VER });
   ok(r.status === 403 && r.json.code === 'BANNED', 'suspended account = BANNED');
+
+  // the web terminal's server signs customers in from one address and names each customer's own
+  const net = () => `10.${20 + Math.floor(Math.random() * 200)}.${1 + Math.floor(Math.random() * 250)}`;
+  const N = net(), visitor = `${N}.7`, neighbour = `${N}.8`, serverIp = `${N}.1`;
+  const viaWeb = (ip, id, pw, key = WEB_KEY) => call('/api/app/login', { id, password: pw, device_id: devA, app_version: VER }, 'POST',
+    { 'x-forwarded-for': serverIp, 'x-eimc-web-key': key, 'x-eimc-client-ip': ip });
+  for (let i = 0; i < 20; i++) {
+    r = await viaWeb(visitor, `web-nobody-${N}-${i}`, 'wrong-pass1');
+    if (r.status !== 401) break;
+  }
+  ok(r.status === 401, 'web terminal: 20 wrong passwords are counted');
+  r = await viaWeb(visitor, `web-nobody-${N}-x`, 'wrong-pass1');
+  ok(r.status === 429 && r.json.code === 'LOCKED', 'web terminal: then that visitor is LOCKED');
+  r = await viaWeb(neighbour, `web-nobody-${N}-y`, 'wrong-pass1');
+  ok(r.status === 401, 'web terminal: another visitor is not');
+  const seen = async ip => (await sql(`SELECT count(*)::int n FROM login_history WHERE ip_address = $1::inet`, [ip])).rows[0].n;
+  ok(await seen(visitor) === 20 && await seen(serverIp) === 0, "web terminal: the history shows the visitor's address, not the server's");
+  r = await viaWeb(`${N}.99`, `web-nobody-${N}-z`, 'wrong-pass1', WEB_KEY.slice(1) + '0');
+  ok(r.status === 401 && await seen(`${N}.99`) === 0 && await seen(serverIp) === 1, 'a named address without the right key is ignored');
 
   const events = (await sql(`SELECT event, count(*)::int n FROM licence_events WHERE user_id = $1 GROUP BY event`, [uid])).rows;
   const by = Object.fromEntries(events.map(e => [e.event, e.n]));
