@@ -1001,6 +1001,30 @@ html.signed-in .nav-cta .btn-gold { display: none; }        /* they already subs
   .acct-btn { padding: 0 4px; }
 }
 
+/* the way into the web terminal (js/auth.js): left of the theme switch, only while the plan is running */
+.web-go {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px 0 12px; margin-right: 10px; flex: none; white-space: nowrap;
+  border-radius: 999px; border: 1px solid rgb(var(--acc-hi) / .4); background: rgb(var(--acc) / .1);
+  font: 700 13px/1 var(--sans); color: var(--bone); animation: web-go .3s var(--ease); transition: background .2s, border-color .2s, transform .3s var(--ease);
+}
+.web-go svg { width: 18px; height: 18px; color: var(--gold-hi); flex: none; }
+.web-go:hover { background: rgb(var(--acc) / .18); border-color: rgb(var(--acc-hi) / .7); }
+.web-go:active { transform: scale(.96); }
+.web-go:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+@keyframes web-go { from { opacity: 0; } }
+@media (max-width: 1180px) { .web-go { width: 38px; padding: 0; justify-content: center; } .web-go span { display: none; } }
+/* signed in there are up to five buttons: room for all of them down to a 320 px phone */
+@media (max-width: 1000px) {
+  html.signed-in .nav-cta, html.signed-in .acct-plan { display: none; }
+  html.signed-in .nav-user { margin-left: auto; }
+}
+@media (max-width: 480px) {
+  html.signed-in .nav-in { gap: 8px; }
+  html.signed-in .nav-user :is(.web-go, .theme-tg, .ntf) { margin-right: 6px; }
+  html.signed-in .nav-user + .burger { margin-left: 0; }
+}
+@media (max-width: 350px) { html.signed-in .nav .bt { display: none; } }
+
 /* ─────────────────────────────────────────── theme switch (js/theme-toggle.js) */
 .theme-tg {
   position: relative; display: grid; place-items: center; width: 38px; height: 38px; margin-right: 10px; flex: none;

@@ -171,8 +171,20 @@ export async function mountHeader() {
     box.querySelectorAll('[data-acct-name]').forEach(n => { n.textContent = a.profile.name; });
     box.querySelectorAll('[data-acct-id]').forEach(n => { n.textContent = `Client ID ${a.profile.clientId}`; });
     box.querySelectorAll('[data-acct-plan]').forEach(n => { n.textContent = a.subscription.planName; });
+    if (a.webTerminal) mountWebTerminal(a.webTerminal);
     return a;
   } catch { return null; /* the menu still works without the name */ }
+}
+
+/* the way into the web terminal, left of the theme switch: only for a customer whose plan is running
+   (api/account.js decides; EIMC-Admin -> Releases & access has the switch) */
+function mountWebTerminal(href) {
+  const theme = document.querySelector('.nav-user .theme-tg');
+  if (!theme || document.querySelector('.web-go')) return;
+  const a = Object.assign(document.createElement('a'), { className: 'web-go', href, target: '_blank', rel: 'noopener', title: 'Open EIMC Terminal in this browser' });
+  a.setAttribute('aria-label', 'Open Terminal');
+  a.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-6"/><path d="M15.5 4H20v4.5M20 4l-7 7M8 16.5v-3M12 16.5v-1.5M16 16.5v-4"/></svg><span>Open Terminal</span>`;
+  theme.before(a);
 }
 
 export const initials = name => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');

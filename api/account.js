@@ -27,6 +27,8 @@ const plus = d => { const x = new Date(d); x.setMonth(x.getMonth() + 1); return 
 
 class UserError extends Error { constructor(m, code, status = 400) { super(m); this.code = code; this.status = status; } }
 
+const WEB_TERMINAL = 'https://eimc-terminal.vercel.app/';
+
 /* ═══════════════════════════════════════════════════════ read */
 async function account(uid) {
   const [es, wait] = await Promise.all([emailState(uid), resendIn(uid)]);
@@ -46,7 +48,9 @@ async function account(uid) {
        FROM subscriptions s JOIN plans pl ON pl.code = s.plan_code
       WHERE s.user_id = $1 AND s.is_current`, [uid]);
 
-  const [methods, devices, orders, tickets, logins, ideas, lic, notes, release, pending, sales, coupons] = await Promise.all([
+  const [webOpen, methods, devices, orders, tickets, logins, ideas, lic, notes, release, pending, sales, coupons] = await Promise.all([
+    // who sees the web terminal's button (DB 21, set in EIMC-Admin); without the setting nobody does
+    one(`SELECT eimc.web_terminal_open($1) AS on`, [uid]).then(r => r.on, () => false),
     many(`SELECT * FROM payment_methods WHERE user_id = $1 AND status <> 'removed' ORDER BY is_default DESC, created_at DESC`, [uid]),
     many(`SELECT * FROM devices WHERE user_id = $1 AND NOT revoked ORDER BY last_seen DESC`, [uid]),
     many(`SELECT o.*, i.invoice_no,
@@ -139,6 +143,7 @@ async function account(uid) {
     // needed = locked until the 6-digit code is entered (the page shows only the code step)
     emailCheck: { needed: es.needed, required: es.required, email: es.email, pending: es.pending, resendIn: wait },
     subscription: sub,
+    webTerminal: webOpen && sub.hasAccess && !es.needed ? WEB_TERMINAL : null,
     // the terminal signs in with the account itself (client ID or email + password); no key to paste
     licence: { version: release?.version || null, revoked: !!lic?.revoked, maxDevices: lic?.max_devices || sub.seats },
     devices: devices.map((d, i) => ({
