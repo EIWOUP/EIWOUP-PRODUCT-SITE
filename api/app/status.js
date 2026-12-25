@@ -8,6 +8,7 @@
    with the signed-in licence. Cached at the edge for 30 s: changing a setting in admin reaches
    everyone within about half a minute. */
 import { fail } from '../_session.js';
+import { one } from '../_db.js';
 import { notices, policy, publicPolicy, sendError } from '../_licence.js';
 
 export default async function handler(req, res) {
@@ -16,6 +17,8 @@ export default async function handler(req, res) {
     const shownOn = new URL(req.url, 'http://x').searchParams.get('for') === 'site' ? 'site' : 'terminal';
     const pol = await policy();
     const payload = { ...publicPolicy(pol), notices: await notices(shownOn) };
+    // the website's download page: is the web terminal open to every customer (DB 21)?
+    if (shownOn === 'site') payload.web = await one(`SELECT eimc.web_terminal_open(0) AS on`).then(r => !!r?.on, () => false);
     // Same for everyone, so the edge may cache it (send() would force no-store).
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

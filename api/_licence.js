@@ -36,7 +36,7 @@ export class AppError extends Error {
 
 export function deviceIdOf(v) {
   const id = String(v ?? '').trim().toLowerCase();
-  if (!DEVICE_RE.test(id)) throw new AppError(400, 'BAD_REQUEST', 'This PC could not be identified. Update EIMC Terminal and try again.');
+  if (!DEVICE_RE.test(id)) throw new AppError(400, 'BAD_REQUEST', 'This device could not be identified. Update EIMC Terminal and try again.');
   return id;
 }
 export function appVersionOf(v) {
@@ -214,10 +214,10 @@ export async function notices(shownOn, planCode = null) {
 const DENIALS = {
   BANNED:          [403, 'This account cannot use EIMC Terminal. Contact support.'],
   NO_LICENCE:      [403, 'This account has no terminal licence yet. Contact support.'],
-  DEVICE_LIMIT:    [403, 'Your plan is already in use on the maximum number of PCs. Sign out on another PC, or remove it under Account → Devices.'],
-  DEVICE_BLOCKED:  [403, 'This PC has been blocked for this account. Contact support.'],
-  DEVICE_REVOKED:  [401, 'This PC was signed out. Sign in again to use it.'],
-  DEVICE_UNKNOWN:  [401, 'This PC is not signed in. Sign in again.'],
+  DEVICE_LIMIT:    [403, 'Your plan is already in use on the maximum number of devices. Sign out on the other device, or remove it under Account → Licence & devices.'],
+  DEVICE_BLOCKED:  [403, 'This device has been blocked for this account. Contact support.'],
+  DEVICE_REVOKED:  [401, 'This device was signed out. Sign in again to use it.'],
+  DEVICE_UNKNOWN:  [401, 'This device is not signed in. Sign in again.'],
   UNKNOWN_USER:    [401, 'This account no longer exists.'],
   UPDATE_REQUIRED: [426, null],          // message comes from app_policy.update_message
   SERVICE_DOWN:    [503, null],          // message comes from service_status

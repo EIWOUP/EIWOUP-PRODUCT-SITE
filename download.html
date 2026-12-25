@@ -90,6 +90,21 @@
   </div>
 </section>
 
+<!-- shown by the script below when the web terminal is open for this visitor -->
+<section class="band" id="browser" data-web-only hidden>
+  <div class="wrap">
+    <div class="kicker plain">Nothing to install</div>
+    <h2 class="d2">On a phone, a Mac or <em>any browser.</em></h2>
+    <p class="lede mt24" style="max-width:62ch">
+      The same terminal in Chrome, Safari or Edge, made to fit a phone screen. Sign in there with your EIMC account.
+      It needs Pro or a running trial, because the browser version has no demo mode. The Windows app is the faster one:
+      use it on a Windows PC.
+    </p>
+    <div class="btns mt32" id="web-btns"></div>
+    <p class="hero-meta" id="web-meta"></p>
+  </div>
+</section>
+
 <section class="band band-alt" id="windows-warning">
   <div class="wrap">
     <div class="kicker plain">When you install</div>
@@ -230,10 +245,11 @@
     <h2 class="d2 mb32">System requirements.</h2>
     <div class="specs">
       <div class="r"><div class="k">Operating system</div><div class="v">Windows 10 or 11, 64-bit</div></div>
+      <div class="r" data-web-only hidden><div class="k">In the browser</div><div class="v">A current Chrome, Safari or Edge on Android, iPhone, Mac or PC, with Pro or a running trial</div></div>
       <div class="r"><div class="k">Display</div><div class="v">1100 &times; 700 or larger; a Full HD screen is recommended</div></div>
       <div class="r"><div class="k">Internet</div><div class="v">A stable connection for live market data</div></div>
       <div class="r"><div class="k">Account</div><div class="v">A free EIMC account to sign in &middot; Pro (or the trial) for live market data &middot; no broker account needed</div></div>
-      <div class="r"><div class="k">Devices</div><div class="v">One active PC per account</div></div>
+      <div class="r"><div class="k">Devices</div><div class="v">One active device per account</div></div>
       <div class="r"><div class="k">Markets</div><div class="v">NSE &middot; BSE &middot; MCX</div></div>
     </div>
   </div>
@@ -308,13 +324,37 @@
   // marked latest), through /api/app/status: publishing a release there updates this page.
   // The installer is for signed-in customers with a verified Gmail: the button goes through
   // /api/account?download (api/_download.js), which signs in / verifies first, then starts it.
-  import { signedIn } from '/js/auth.js';
+  import { signedIn, headerAccount } from '/js/auth.js';
+  import { WEB_ICON, webButton, notWindows, waysNote } from '/js/web-terminal.js';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const btn = document.getElementById('dl'), meta = document.getElementById('dl-meta'), check = document.getElementById('dl-check');
   const off = text => { btn.textContent = text; btn.classList.add('is-off'); btn.addEventListener('click', e => e.preventDefault()); };
+  // The browser version. Everyone reads about it once EIMC-Admin's switch says Everyone; before that only a tester does.
+  // The button itself needs a running plan (api/account.js), so others are shown the way to one.
+  async function web(everyone) {
+    const a = await headerAccount;
+    if (!everyone && !a?.webTerminal) return;
+    document.querySelectorAll('[data-web-only]').forEach(n => { n.hidden = false; });
+    const box = document.getElementById('web-btns');
+    box.innerHTML = a?.webTerminal ? webButton(a.webTerminal, 'btn-lg btn-gold')
+      : !a ? '<a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Start 1-day Pro trial</a><a class="btn btn-lg" href="login.html?next=download.html">Log in</a>'
+        : '<a class="btn btn-lg btn-gold" href="buy.html?plan=pro&amp;cycle=monthly">Get Pro</a>';
+    document.getElementById('web-meta').textContent = a?.webTerminal ? waysNote(a.subscription.seats) : 'With Pro or a running trial. No download.';
+    if (notWindows()) {                              // the installer is of no use here: the browser comes first
+      const go = document.createElement('a');
+      go.className = 'btn btn-lg btn-gold btn-web';
+      go.href = a?.webTerminal || '#browser';
+      if (a?.webTerminal) { go.target = '_blank'; go.rel = 'noopener'; }
+      go.innerHTML = `${WEB_ICON}${a?.webTerminal ? 'Open in browser' : 'Use it in the browser'}`;
+      btn.before(go);
+      btn.classList.remove('btn-fill');
+    }
+    if (location.hash === '#browser') document.getElementById('browser').scrollIntoView();
+  }
   try {
     const r = await fetch('/api/app/status?for=site', { headers: { Accept: 'application/json' } });
-    const v = r.ok ? (await r.json()).version : null;
+    const st = r.ok ? await r.json() : null, v = st?.version;
+    web(!!st?.web);
     if (v?.latest && v.downloadUrl && /^https:\/\//.test(v.downloadUrl)) {
       const inn = signedIn(), qs = new URLSearchParams(location.search);
       btn.href = '/api/account?download';

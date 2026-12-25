@@ -60,6 +60,12 @@ async function main() {
   await sql(`ALTER FUNCTION eimc.web_terminal_open(bigint) RENAME TO web_terminal_open_x`);
   try { ok(await sees('paid') === null, 'without the database change the account opens and shows no button'); }
   finally { await sql(`ALTER FUNCTION eimc.web_terminal_open_x(bigint) RENAME TO web_terminal_open`); }
+  // the download page asks this without a sign-in
+  const pub = async () => (await call('/api/app/status?for=site')).json.web;
+  await mode('off'); ok(await pub() === false, 'public status: off');
+  await mode('testers'); ok(await pub() === false, 'public status: testers is not public');
+  await mode('everyone'); ok(await pub() === true, 'public status: everyone');
+  ok(!('web' in (await call('/api/app/status')).json), 'the Windows app gets the same answer as before');
   await mode('off');
   console.log(`\n${passed} checks passed`);
 }

@@ -7,6 +7,7 @@
 
 import { api, signUp, signedIn } from '/js/auth.js';
 import { mountThemeToggle } from '/js/theme-toggle.js';
+import { ways, waysNote } from '/js/web-terminal.js';
 
 mountThemeToggle();
 
@@ -172,6 +173,13 @@ function done(r, name) {
   const step = $('#su-step'), ok = $('#su-done');
   const show = () => { step.hidden = true; ok.hidden = false; ok.focus({ preventScroll: true }); try { sessionStorage.removeItem('eimc.justSignedUp'); } catch { /* fine */ } };
   if (REDUCED) show(); else { step.style.transition = 'opacity .25s'; step.style.opacity = '0'; setTimeout(show, 250); }
+  // the browser version too, when it is open for this customer
+  api.account().then(a => {
+    if (!a?.webTerminal) return;
+    $('#su-ways').innerHTML = ways(a.webTerminal, { block: true, gold: false });
+    $('#su-ways-note').textContent = waysNote(a.subscription.seats);
+    $('#su-ways-note').hidden = false;
+  }).catch(() => {});
   $('#su-copy').addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(r.clientId); e.currentTarget.textContent = 'Copied'; } catch { /* select it instead */ }
   });

@@ -475,7 +475,10 @@ html[data-theme="light"] .tbl tr.soon td { background: rgb(47 90 230 / .04); }
 .su-id span { font: 700 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ash); }
 .su-id b { font: 700 24px/1 var(--font-num); letter-spacing: .04em; color: var(--bone); }
 .su-note { margin-bottom: 26px; }
-.su-done .lg-alt { display: grid; gap: 10px; }
+.su-done .lg-alt, .su-ways { display: grid; gap: 10px; }
+@media (max-width: 420px) { .su-done .su-id { flex-wrap: wrap; } .su-done .su-id span { width: 100%; } }
+.dev-t span .mono { display: inline; }
+.su-waysnote { margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--ash); text-align: center; }
 /* sign-up step 2: the 6-digit email code */
 .su-code { animation: su-in .5s var(--ease); }
 .su-code:focus { outline: none; }

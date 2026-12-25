@@ -11,6 +11,7 @@
 import { api, signOut, signedIn, initials } from '/js/auth.js';
 import { PLANS, CAPS, planById, mainPlan, inr, GST_RATE } from '/js/pricing-data.js';
 import { BUSINESS } from '/js/business.js';
+import { WEB_ICON, webButton, notWindows } from '/js/web-terminal.js';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -41,6 +42,7 @@ const ICON = {
   eye: I('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
   down: I('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
   up: I('<path d="m6 14 6-6 6 6"/>'),
+  phone: I('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
   pc: I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
   mail: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
   chat: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>'),
@@ -174,7 +176,7 @@ S.overview = () => {
 
   <section class="tiles">
     <div class="tile"><span>Next payment</span><b>${A.upcoming ? money(A.upcoming.total) : '—'}</b><em>${A.upcoming ? date(A.upcoming.date) : 'Nothing scheduled'}</em></div>
-    <div class="tile"><span>PCs</span><b>${A.devices.length} <i>of ${s.seats}</i></b><em>Signed in to the terminal</em></div>
+    <div class="tile"><span>Devices</span><b>${A.devices.length} <i>of ${s.seats}</i></b><em>Signed in to the terminal</em></div>
     <div class="tile"><span>Market data</span>${s.live ? '<b class="ok-t">Live</b><em>NSE · BSE · MCX, from EIMC</em>' : '<b>Demo</b><em>Live data comes with Pro</em>'}</div>
     <div class="tile"><span>Support</span><b>${open}</b><em>${open === 1 ? 'Open ticket' : 'Open tickets'}</em></div>
   </section>
@@ -200,6 +202,7 @@ S.overview = () => {
       <section class="card">
         <div class="card-h"><h2>Shortcuts</h2></div>
         <div class="quick">
+          ${A.webTerminal ? `<a href="${esc(A.webTerminal)}" target="_blank" rel="noopener">${WEB_ICON}<div><b>Open in browser</b><span>On a phone, a Mac or any computer. No download</span></div></a>` : ''}
           <a href="download.html">${ICON.down}<div><b>Download the terminal</b><span>${A.licence.version ? 'v' + esc(A.licence.version) : 'Latest version'} for Windows</span></div></a>
           <a href="download.html#signin">${ICON.plug}<div><b>Sign in to the terminal</b><span>Client ID or email, and your password</span></div></a>
           <a href="#support">${ICON.chat}<div><b>Contact support</b><span>Replies within one working day</span></div></a>
@@ -268,7 +271,7 @@ S.subscription = () => {
       <div><dt>Current period</dt><dd>${date(s.currentStart)} &ndash; ${date(s.currentEnd)}</dd></div>
       <div><dt>${A.upcoming ? 'Next charge' : s.status === 'trialing' ? 'Trial ends' : 'Ends on'}</dt><dd>${A.upcoming ? date(A.upcoming.date) : s.status === 'trialing' ? when(s.currentEnd) : date(s.currentEnd)}</dd></div>
       <div><dt>Pays with</dt><dd>${m ? `${esc(m.label)}${m.detail ? ' &middot; ' + esc(m.detail) : ''}` : '<span class="muted">Saved when you subscribe</span>'}</dd></div>
-      <div><dt>PCs</dt><dd>${s.seats} PC${s.seats === 1 ? '' : 's'} &middot; ${A.devices.length} signed in</dd></div>
+      <div><dt>Devices</dt><dd>${s.seats} device${s.seats === 1 ? '' : 's'} &middot; ${A.devices.length} signed in</dd></div>
     </dl>
   </section>
 
@@ -525,32 +528,33 @@ S.notifications = () => `
 S.devices = () => {
   const l = A.licence, s = A.subscription;
   return `
-  ${head('Licence &amp; devices', 'How the terminal signs in, and the PCs it is signed in on.')}
+  ${head('Licence &amp; devices', 'How the terminal signs in, and the devices it is signed in on.')}
   <section class="card lic">
     <div>
       <div class="ov-k">Sign in to EIMC Terminal</div>
       <div class="lic-key mono">${esc(A.profile.clientId)}</div>
-      <p class="muted">Open the terminal and sign in with this client ID (or your email) and your account password. It stays signed in on that PC, checks your plan in the background, and needs no licence key or broker token.</p>
+      <p class="muted">Open the terminal and sign in with this client ID (or your email) and your account password. It stays signed in on that device, checks your plan in the background, and needs no licence key or broker token.</p>
     </div>
-    <div class="btns"><a class="btn btn-sm" href="download.html">${ICON.down}Download</a></div>
+    <div class="btns">${A.webTerminal ? webButton(A.webTerminal, notWindows() ? 'btn-sm btn-gold' : 'btn-sm') : ''}<a class="btn btn-sm" href="download.html">${ICON.down}Download${A.webTerminal ? ' for Windows' : ''}</a></div>
   </section>
   <section class="tiles three">
-    <div class="tile"><span>PCs signed in</span><b>${A.devices.length} <i>of ${s.seats}</i></b><div class="bar sm"><i style="width:${Math.min(100, A.devices.length / s.seats * 100)}%"></i></div></div>
+    <div class="tile"><span>Devices signed in</span><b>${A.devices.length} <i>of ${s.seats}</i></b><div class="bar sm"><i style="width:${Math.min(100, A.devices.length / s.seats * 100)}%"></i></div></div>
     <div class="tile"><span>Latest version</span><b class="mono-b">${l.version ? 'v' + esc(l.version) : '—'}</b><em><a class="tlink sm" href="download.html">Download</a></em></div>
     <div class="tile"><span>Market data</span>${s.live ? '<b class="ok-t">Live</b><em>From EIMC, no broker needed</em>' : '<b>Demo</b><em>Live data comes with Pro</em>'}</div>
   </section>
   <section class="card">
-    <div class="card-h"><h2>Signed-in PCs</h2><span class="muted">Remove one to free its place</span></div>
+    <div class="card-h"><h2>Signed-in devices</h2><span class="muted">Remove one to free its place</span></div>
     <ul class="dev">
       ${A.devices.length ? A.devices.map(d => {
-        const old = !!(l.version && d.version && d.version.replace(/^v/, '') !== l.version);
+        const web = / \(web\)$/.test(d.os);          // signed in through the web terminal: always the newest version
+        const old = !web && !!(l.version && d.version && d.version.replace(/^v/, '') !== l.version);
         return `<li>
-        <div class="dev-ic">${ICON.pc}</div>
-        <div class="dev-t"><b>${esc(d.name)} ${d.here ? pill('Last used', 'ok') : ''}</b><span>${esc(d.os)} &middot; <span class="mono">${esc(d.version)}</span>${old ? ' <em class="warn-t">update available</em>' : ''}</span></div>
+        <div class="dev-ic">${/^(iPhone|iPad|Android)/.test(d.os) ? ICON.phone : ICON.pc}</div>
+        <div class="dev-t"><b>${esc(d.name)} ${d.here ? pill('Last used', 'ok') : ''}</b><span>${web ? 'In the browser' : `${esc(d.os)} &middot; <span class="mono">${esc(d.version)}</span>`}${old ? ' <em class="warn-t">update available</em>' : ''}</span></div>
         <div class="dev-w"><span>Last active</span><b>${ago(d.lastSeen)}</b></div>
         <button class="btn btn-sm" data-remove-device="${esc(d.id)}">Remove</button>
       </li>`;
-      }).join('') : '<li class="empty">No PCs yet. Install the terminal and sign in with this account.</li>'}
+      }).join('') : `<li class="empty">No devices yet. ${A.webTerminal ? 'Open the terminal in your browser, or install it, and sign in' : 'Install the terminal and sign in'} with this account.</li>`}
     </ul>
   </section>`;
 };
@@ -752,7 +756,7 @@ function wire(tab) {
   }
   on('[data-act="out-all"]', 'click', () => modal(`
     <h3 id="modal-h">Log out everywhere?</h3>
-    <p>This ends every session, including this browser and the terminal on your PCs. You will need to log in again on each.</p>
+    <p>This ends every session, including this browser and the terminal on your devices. You will need to log in again on each.</p>
     <div class="modal-f"><button class="btn btn-sm" data-close autofocus>Stay logged in</button><button class="btn btn-sm btn-danger" data-confirm>Log out everywhere</button></div>`,
   box => $('[data-confirm]', box).addEventListener('click', async () => { await signOut(); location.replace('login.html'); })));
 
@@ -764,8 +768,8 @@ function wire(tab) {
   on('[data-remove-device]', 'click', e => {
     const d = A.devices.find(x => x.id === e.currentTarget.dataset.removeDevice);
     modal(`<h3 id="modal-h">Remove ${esc(d.name)}?</h3>
-      <p>The terminal on that PC is signed out within the hour (and at once from live data), and its place is free for another PC. Signing in there again adds it back.</p>
-      <div class="modal-f"><button class="btn btn-sm" data-close autofocus>Keep it</button><button class="btn btn-sm btn-danger" data-confirm>Remove PC</button></div>`,
+      <p>The terminal on that device is signed out within the hour (and at once from live data), and its place is free for another device. Signing in there again adds it back.</p>
+      <div class="modal-f"><button class="btn btn-sm" data-close autofocus>Keep it</button><button class="btn btn-sm btn-danger" data-confirm>Remove device</button></div>`,
     (box, close) => $('[data-confirm]', box).addEventListener('click', ev => busy(ev.currentTarget, async () => {
       try { await api.removeDevice(d.id); close(); await refresh(); toast(`${d.name} removed. One place is free.`); } catch (x) { guard(x); }
     })));

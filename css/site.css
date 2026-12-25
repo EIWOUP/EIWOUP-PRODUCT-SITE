@@ -1011,6 +1011,8 @@ html.signed-in .nav-cta .btn-gold { display: none; }        /* they already subs
 .web-go:hover { background: rgb(var(--acc) / .18); border-color: rgb(var(--acc-hi) / .7); }
 .web-go:active { transform: scale(.96); }
 .web-go:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.btn-web svg { width: 17px; height: 17px; flex: none; }
+[data-web-only][hidden] { display: none !important; }
 @keyframes web-go { from { opacity: 0; } }
 @media (max-width: 1180px) { .web-go { width: 38px; padding: 0; justify-content: center; } .web-go span { display: none; } }
 /* signed in there are up to five buttons: room for all of them down to a 320 px phone */

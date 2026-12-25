@@ -147,7 +147,7 @@ async function account(uid) {
     // the terminal signs in with the account itself (client ID or email + password); no key to paste
     licence: { version: release?.version || null, revoked: !!lic?.revoked, maxDevices: lic?.max_devices || sub.seats },
     devices: devices.map((d, i) => ({
-      id: `dev-${d.id}`, name: d.label || 'PC', os: d.os || 'Windows', version: d.app_version || '',
+      id: `dev-${d.id}`, name: d.label || 'Device', os: d.os || 'Windows', version: d.app_version || '',
       lastSeen: iso(d.last_seen), here: i === 0,
     })),
     methods: ms,
@@ -313,7 +313,7 @@ const actions = {
 
   async removeDevice(uid, [id]) {
     const r = await q(`UPDATE devices SET revoked = true WHERE id = $1 AND user_id = $2 AND NOT revoked`, [idOf(id, 'dev'), uid]);
-    if (!r.rowCount) throw new UserError('That PC was not found.');
+    if (!r.rowCount) throw new UserError('That device was not found.');
   },
 
   async createTicket(uid, [t = {}]) {

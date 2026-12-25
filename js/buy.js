@@ -21,6 +21,7 @@
 
 import { PLANS, inr, CURRENCY, GST_RATE, TRIAL_DAYS, CAPS, hasCap, mainPlan } from '/js/pricing-data.js';
 import { signedIn } from '/js/auth.js';
+import { ways, waysNote } from '/js/web-terminal.js';
 
 const q = new URLSearchParams(location.search);
 // the plan asked for if it is on sale; otherwise (no plan, or one the admin has hidden) the headline paid plan
@@ -308,8 +309,21 @@ function done(okay, message, state) {
       : 'Your invoice is under Account &rarr; Orders &amp; invoices. EIMC Terminal picks up the new plan within the hour, or at once if you restart it.'}</p>
     <div class="btns mt16">
       <a class="btn btn-gold" href="account.html#subscription">See my subscription</a>
-      <a class="btn" href="download.html">Download the terminal</a>
-    </div>`;
+      <span class="btns" data-ways>${ways(null)}</span>
+    </div>
+    <p class="dim mt16" style="font-size:12.5px" data-ways-note hidden></p>`;
+  offerWays(area);
+}
+
+/* the browser version beside the Windows app, once the account says it is open for this customer */
+async function offerWays(area) {
+  let a;
+  try { a = await getJSON('/api/account'); } catch { return; }
+  const box = area.querySelector('[data-ways]'), note = area.querySelector('[data-ways-note]');
+  if (!a?.webTerminal || !box) return;
+  box.innerHTML = ways(a.webTerminal, { gold: false });
+  note.textContent = waysNote(a.subscription.seats);
+  note.hidden = false;
 }
 
 /* ── subscribing on WhatsApp ──────────────────────────────────────── */
@@ -338,7 +352,8 @@ function wireWhatsApp() {
 }
 
 function sent(r, blocked) {
-  document.getElementById('pay-area').innerHTML = `
+  const area = document.getElementById('pay-area');
+  area.innerHTML = `
     <div class="note gold mt24"><b>Your request ${esc(r.ticket)} is in.</b> ${blocked
       ? 'Tap the button below to open WhatsApp and send the message.'
       : 'WhatsApp opened in a new tab with your message ready: press send.'}</div>
@@ -348,8 +363,10 @@ function sent(r, blocked) {
       hour after that, or at once if you restart it. No WhatsApp? Reply on the support ticket instead.</p>
     <div class="btns mt16">
       <a class="btn" href="account.html#support">See my request</a>
-      <a class="btn" href="download.html">Download the terminal</a>
-    </div>`;
+      <span class="btns" data-ways>${ways(null)}</span>
+    </div>
+    <p class="dim mt16" style="font-size:12.5px" data-ways-note hidden></p>`;
+  offerWays(area);
 }
 
 /* ── what the plan includes ───────────────────────────────────────── */
@@ -363,7 +380,7 @@ function renderSide() {
       </ul>
       <p class="dim mt16" style="font-size:12px">
         Sign in to EIMC Terminal with this account (client ID or email, and your password). It stays signed
-        in and checks your plan in the background, on ${plan.devices || 1} PC${(plan.devices || 1) === 1 ? '' : 's'} at a time.
+        in and checks your plan in the background, on ${plan.devices || 1} device${(plan.devices || 1) === 1 ? '' : 's'} at a time.
       </p>
     </div>
     <div class="note mt24">
