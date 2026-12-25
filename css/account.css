@@ -113,7 +113,7 @@
 .lg-fine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font: 400 12px/1.5 var(--sans); color: var(--dim); }
 
 @media (max-width: 980px) {
-  .lg { grid-template-columns: 1fr; }
+  .lg { grid-template-columns: minmax(0, 1fr); }
   .lg-side { display: none; }
   .lg-top { justify-content: space-between; }
   .lg-brand-m { display: flex; }

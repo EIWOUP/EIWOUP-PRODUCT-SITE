@@ -483,7 +483,7 @@ body.nav-up .topbar.in { opacity: 0; pointer-events: none; transform: translate(
 .nav-links > a:hover { color: var(--bone); background: rgb(var(--tint) / .05); }
 .nav-links > a.on { color: var(--bone); font-weight: 700; }
 .nav-cta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.burger { display: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line); align-items: center; justify-content: center; margin-left: auto; }
+.burger { display: none; flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line); align-items: center; justify-content: center; margin-left: auto; }
 .burger i { display: block; width: 15px; height: 1px; background: var(--bone); position: relative; }
 .burger i::before, .burger i::after { content: ""; position: absolute; left: 0; width: 15px; height: 1px; background: var(--bone); }
 .burger i::before { top: -5px; } .burger i::after { top: 5px; }
@@ -1025,7 +1025,12 @@ html.signed-in .nav-cta .btn-gold { display: none; }        /* they already subs
   html.signed-in .nav-user :is(.web-go, .theme-tg, .ntf) { margin-right: 6px; }
   html.signed-in .nav-user + .burger { margin-left: 0; }
 }
-@media (max-width: 350px) { html.signed-in .nav .bt { display: none; } }
+@media (max-width: 480px) {
+  .nav-in { gap: 8px; }
+  .nav-user .theme-tg { margin-right: 6px; }
+  .nav-user + .burger { margin-left: 0; }
+}
+@media (max-width: 350px) { html.signed-in .nav .bt { display: none; } .nav-login svg { display: none; } }
 
 /* ─────────────────────────────────────────── theme switch (js/theme-toggle.js) */
 .theme-tg {

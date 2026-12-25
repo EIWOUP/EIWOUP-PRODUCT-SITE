@@ -242,6 +242,8 @@ tr.st-sum td { border-bottom: 0; }
 tr.st-sum .st-n b { color: var(--bone); }
 tr.st-sum .st-p b { font-size: 1.25rem; color: var(--bone); letter-spacing: -.03em; }
 
+.st-vs > * { min-width: 0; }
+@media (max-width: 360px) { .st-vs > .st-card { padding: 22px 18px; } }
 .st-card {
   padding: 30px; border-radius: 18px; position: sticky; top: 110px;
   border: 1px solid rgb(var(--acc-hi) / .3);
