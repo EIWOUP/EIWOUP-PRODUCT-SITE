@@ -189,23 +189,28 @@ export async function markMessagesRead(userId, upTo) {
     [userId, until.toISOString()])).rowCount;
 }
 
-/* Everything the popover shows apart from the licence itself. */
-export async function popoverData(userId, planCode) {
+/* A browser signed in to the web terminal, from the os it reports; DB 22's device_kind() is the same rule. */
+export const isWeb = os => / \(web\)$/.test(String(os || ''));
+
+/* Everything the popover shows apart from the licence itself. `os`: the device that asks. */
+export async function popoverData(userId, planCode, os) {
   const [subscription, messages, list] = await Promise.all([
-    subscriptionSummary(userId), personalMessages(userId), notices('terminal', planCode),
+    subscriptionSummary(userId), personalMessages(userId), notices(isWeb(os) ? 'web' : 'windows', planCode),
   ]);
   return { subscription, messages, notices: list };
 }
 
-/* active notices for the terminal (or the site); planCode = null -> only the ones for everyone */
+/* active notices for one place: site | windows (the app) | web (the web terminal). A notice for the "terminal"
+   reaches the last two, one for "both" reaches all three. planCode = null -> only the ones for everyone */
+const PLACES = { site: ['site', 'both'], windows: ['windows', 'terminal', 'both'], web: ['web', 'terminal', 'both'] };
 export async function notices(shownOn, planCode = null) {
   return many(
     `SELECT id, title, body, level, starts_at AS "startsAt", ends_at AS "endsAt"
        FROM announcements
-      WHERE shown_on IN ($1, 'both') AND starts_at <= now() AND (ends_at IS NULL OR ends_at > now())
+      WHERE shown_on = ANY($1) AND starts_at <= now() AND (ends_at IS NULL OR ends_at > now())
         AND (plan_code IS NULL OR plan_code = $2)
       ORDER BY CASE level WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END, starts_at DESC
-      LIMIT 10`, [shownOn, planCode]);
+      LIMIT 10`, [PLACES[shownOn], planCode]);
 }
 
 /* ---------------------------------------------------------------- denials */

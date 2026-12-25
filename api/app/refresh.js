@@ -34,7 +34,7 @@ export default async function handler(req, res) {
 
     const t = await one(
       `SELECT t.id, t.user_id, t.device_id, t.revoked, t.replaced_by, t.expires_at <= now() AS expired,
-              extract(epoch FROM now() - t.last_used_at)::int AS idle_sec, d.device_hash
+              extract(epoch FROM now() - t.last_used_at)::int AS idle_sec, d.device_hash, d.os
          FROM app_refresh_tokens t JOIN devices d ON d.id = t.device_id
         WHERE t.token_hash = $1`, [sha256(presented)]);
     if (!t) throw signedOut();
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
     return send(res, 200, {
       licenceToken: token, refreshToken: refresh.token, licence,
       ...(u ? { account: { userId: String(userId), clientId: String(u.client_id), name: u.full_name } } : {}),
-      policy: publicPolicy(pol), ...(await popoverData(userId, licence.plan)), serverTime: Date.now(),
+      policy: publicPolicy(pol), ...(await popoverData(userId, licence.plan, t.os)), serverTime: Date.now(),
     });
   } catch (e) {
     if (e instanceof AppError && userId && !['SIGNED_OUT', 'STALE_REFRESH', 'BAD_REQUEST'].includes(e.code))

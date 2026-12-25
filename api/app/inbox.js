@@ -15,7 +15,7 @@ import {
   AppError, appVersionOf, deviceIdOf, markMessagesRead, policy, popoverData, publicPolicy, sendError, sha256, verifyLicence,
 } from '../_licence.js';
 
-const signedOut = () => new AppError(401, 'SIGNED_OUT', 'This PC is not signed in to EIMC any more. Sign in again.');
+const signedOut = () => new AppError(401, 'SIGNED_OUT', 'This device is not signed in to EIMC any more. Sign in again.');
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'Method not allowed.');
@@ -28,14 +28,14 @@ export default async function handler(req, res) {
     if (!claims) throw signedOut();
 
     const ok = await one(
-      `SELECT u.id FROM users u JOIN devices d ON d.user_id = u.id
+      `SELECT u.id, d.os FROM users u JOIN devices d ON d.user_id = u.id
         WHERE u.id = $1 AND u.status = 'active' AND d.device_hash = $2 AND NOT d.revoked AND NOT d.blocked`,
       [claims.sub, sha256(deviceId)]);
     if (!ok) throw signedOut();
 
     if (b.read_up_to) await markMessagesRead(claims.sub, b.read_up_to);
     const pol = await policy();
-    return send(res, 200, { ...(await popoverData(claims.sub, claims.plan)), policy: publicPolicy(pol), serverTime: Date.now() });
+    return send(res, 200, { ...(await popoverData(claims.sub, claims.plan, ok.os)), policy: publicPolicy(pol), serverTime: Date.now() });
   } catch (e) {
     return sendError(res, e, 'app/inbox');
   }

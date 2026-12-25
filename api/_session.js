@@ -12,11 +12,11 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 /* The web terminal's server signs its customers in from its own address. With the key only it and we
    know, it tells us the customer's address, so 20 wrong passwords block one visitor and not everybody.
    Anyone else's X-EIMC-Client-IP is ignored. Off until EIMC_WEB_SERVER_KEY (32+ characters) is set. */
-function webTerminalIp(req) {
+export function isWebServer(req) {
   const key = process.env.EIMC_WEB_SERVER_KEY || '', given = String(req.headers['x-eimc-web-key'] || '');
-  if (key.length < 32 || !given || !crypto.timingSafeEqual(Buffer.from(sha(given)), Buffer.from(sha(key)))) return '';
-  return String(req.headers['x-eimc-client-ip'] || '').trim();
+  return key.length >= 32 && !!given && crypto.timingSafeEqual(Buffer.from(sha(given)), Buffer.from(sha(key)));
 }
+const webTerminalIp = req => (isWebServer(req) ? String(req.headers['x-eimc-client-ip'] || '').trim() : '');
 
 export function clientIp(req) {
   const xf = webTerminalIp(req) || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();

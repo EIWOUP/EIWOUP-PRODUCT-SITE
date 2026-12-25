@@ -9,7 +9,7 @@
 import { one, q, tx } from '../_db.js';
 import { body, clientIp, fail, send } from '../_session.js';
 import {
-  AppError, appVersionOf, denial, deviceIdOf, issueLicence, logEvent, newRefreshToken, policy,
+  AppError, appVersionOf, denial, deviceIdOf, isWeb, issueLicence, logEvent, newRefreshToken, policy,
   popoverData, publicPolicy, sendError, sha256, text,
 } from '../_licence.js';
 import { emailState } from '../_email.js';
@@ -62,8 +62,9 @@ export default async function handler(req, res) {
     if ((await emailState(userId))?.needed) throw denial('EMAIL_UNVERIFIED', null);
 
     // Account-level checks first (ban, version, maintenance), so a refused PC never takes a slot.
+    // The minimum version is for the Windows app: a browser always runs our newest one (DB 22).
     const pol = await policy();
-    const acct = await one(`SELECT * FROM app_access($1, NULL, $2)`, [userId, appVersion]);
+    const acct = await one(`SELECT * FROM app_access($1, NULL, $2)`, [userId, isWeb(os) ? null : appVersion]);
     if (!['OK', 'EXPIRED'].includes(acct.code)) throw denial(acct.code, pol);
 
     const deviceHash = sha256(deviceId);
@@ -88,7 +89,7 @@ export default async function handler(req, res) {
     return send(res, 200, {
       licenceToken: token, refreshToken: out.refresh.token, licence,
       account: { userId: String(userId), clientId: String(u.client_id), name: u.full_name },
-      policy: publicPolicy(pol), ...(await popoverData(userId, licence.plan)), serverTime: Date.now(),
+      policy: publicPolicy(pol), ...(await popoverData(userId, licence.plan, os)), serverTime: Date.now(),
     });
   } catch (e) {
     if (e instanceof AppError && userId && e.code !== 'BAD_REQUEST')
